@@ -261,6 +261,7 @@ header[data-testid="stHeader"] button, header[data-testid="stHeader"] a { pointe
   .board > div:nth-child(n+3) { border-top: 1px solid #1d1d1d; }
 }
 @media (max-width: 760px) {
+  [data-testid="stToolbarActions"] { display: none; }   /* Streamlit Cloud's Fork + GitHub would cover the nav; the menu stays */
   .stApp .block-container, [data-testid="stMainBlockContainer"] { padding: 0 16px 3rem !important; }
   .st-key-topbar { gap: 8px; padding-right: 40px; height: 56px; }
   .brand { gap: 10px; } .brand b { font-size: 17px; } .brand .yr { display: none; }

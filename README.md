@@ -2,7 +2,7 @@
 
 A retrieval-augmented generation (RAG) app that answers questions about the IFAB **Laws of the Game 2026/27**. Every answer is drawn only from the retrieved passages and cites them with their pages, so it can be checked against the Laws.
 
-**Live app:** https://laws-of-the-game-rag-jfwbcgzktfjpzuuyobpk2e.streamlit.app/
+**Live app:** https://laws-of-the-game-rag-billygeros.streamlit.app/
 
 > An independent reference, not affiliated with The IFAB. Each answer cites the passages and pages it comes from.
 
