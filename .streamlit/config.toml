@@ -1,19 +1,20 @@
 [theme]
 font = "sans serif"
-baseRadius = "medium"
+baseRadius = "small"
 showSidebarBorder = false
 
+# The same tokens as ui.py PALETTE. Card yellow is the one strong colour Streamlit's own widgets use.
 [theme.light]
-primaryColor = "#0b0b0b"
-backgroundColor = "#fbfbfa"
-secondaryBackgroundColor = "#f1f1ef"
-textColor = "#0b0b0b"
+primaryColor = "#ffd400"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f1f1f1"
+textColor = "#060606"
 
 [theme.dark]
-primaryColor = "#ededea"
-backgroundColor = "#0d0d0d"
-secondaryBackgroundColor = "#1a1a19"
-textColor = "#ededea"
+primaryColor = "#ffd400"
+backgroundColor = "#060606"
+secondaryBackgroundColor = "#121212"
+textColor = "#ffffff"
 
 [client]
 toolbarMode = "minimal"
