@@ -56,6 +56,8 @@ header[data-testid="stHeader"] button, header[data-testid="stHeader"] a { pointe
 .st-key-nav .stButton button[kind="primary"] p { color: var(--ink); }
 
 .st-key-jump { display: none; }   /* holds the one-off scroll script */
+/* Streamlit Cloud's header buttons (Fork, GitHub; Share, star, edit for the owner) sat on the nav: only the ⋮ menu stays */
+[data-testid="stToolbarActions"], [data-testid="stToolbar"] div:has(> [data-testid="stMainMenu"]) > :not([data-testid="stMainMenu"]) { display: none !important; }
 /* ---- thumb index: the 17 Laws as tabs on the right edge ---- */
 .st-key-thumb { position: fixed; right: 0; top: 64px; width: 54px; z-index: 980; gap: 0; background: var(--bg);
   border-left: 1px solid var(--line); }
@@ -261,7 +263,6 @@ header[data-testid="stHeader"] button, header[data-testid="stHeader"] a { pointe
   .board > div:nth-child(n+3) { border-top: 1px solid #1d1d1d; }
 }
 @media (max-width: 760px) {
-  [data-testid="stToolbarActions"] { display: none; }   /* Streamlit Cloud's Fork + GitHub would cover the nav; the menu stays */
   .stApp .block-container, [data-testid="stMainBlockContainer"] { padding: 0 16px 3rem !important; }
   .st-key-topbar { gap: 8px; padding-right: 40px; height: 56px; }
   .brand { gap: 10px; } .brand b { font-size: 17px; } .brand .yr { display: none; }
