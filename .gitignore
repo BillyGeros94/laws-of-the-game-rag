@@ -29,3 +29,11 @@ Thumbs.db
 
 # NOTE: index/ and data/processed/chunks.jsonl are deliberately NOT ignored.
 # The deployed app needs the built index.
+
+# Parity-test fixtures: rebuilt by tests/parity/make_fixtures.py
+tests/parity/fixtures.json
+tests/parity/workers_ai_vectors.json
+tests/parity/prompt_fixtures.json
+.dev.vars
+.wrangler/
+tests/parity/highlight_fixtures.json

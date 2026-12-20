@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from chunk import (CONTEXT_CHARS, MAX_CHARS, build_chunks, is_heading_line, is_subheading,   # noqa: E402
                    split_block)
-from clean import clean_text   # noqa: E402
+from clean import clean_text, drop_handball_captions   # noqa: E402
 from config import REFUSAL   # noqa: E402
 from eval import hit_rank, parse_expected, results_path   # noqa: E402
 from generate import is_refusal, normalize_citations   # noqa: E402
@@ -112,6 +112,17 @@ class Lexical(unittest.TestCase):
         self.assertEqual(fixes, {"substitues": "substitutes"})
         # A word with no close corpus word is left alone.
         self.assertEqual(correct_spelling("futsal rules", vocabulary)[0], "futsal rules")
+
+    def test_known_football_words_are_not_respelled(self):
+        vocabulary = {"strike", "wears", "wearing", "punished", "watches", "shot", "offside"}
+        for word in ("striker", "swears", "earring", "pushed", "catches", "shout"):
+            self.assertEqual(correct_spelling(f"The {word} here", vocabulary), (f"The {word} here", {}))
+
+    def test_handball_captions_are_dropped(self):
+        lines = ["2. Title", "No handball", "Handball", "11", "Handball", "Text"]
+        self.assertEqual(drop_handball_captions(lines), ["2. Title", "Text"])
+        for kept in (["12", "13", "14"], ["Handball", "Text"]):      # page numbers; a lone word
+            self.assertEqual(drop_handball_captions(kept), kept)
 
     def test_rrf_rewards_agreement(self):
         self.assertEqual(rrf([1, 2, 3], [3, 4, 1])[:2], [1, 3])

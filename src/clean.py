@@ -16,6 +16,24 @@ FOOTER = re.compile(r"^\d*Laws of the Game \d{4}/\d{2}\s*\|\s*(.+?)\s*$")
 PAGE_NUMBER = re.compile(r"^\d{1,3}$")
 # Rules 4 and 5: "2/4" style page counters.
 PAGE_COUNTER = re.compile(r"^\d/\d$")
+# Rule 9: a page with only the book's title on it ("Laws of the Game 26/27 Laws of the Game 2026/27").
+COVER_ONLY = re.compile(r"^(?:Laws of the Game \d{2,4}/\d{2}\s*)+$")
+# Rule 8: pitch-diagram labels (see drop_diagram_labels).
+LEGEND = "Goalkeeper (GK)"
+DIAGRAM_WORDS = {LEGEND, "Defender", "Attacker", "Referee", "Movement of the player",
+                 "Movement of the ball", "Interfering with play", "Interfering with an opponent",
+                 "Gaining advantage", "Offside", "Not offside", "offence", "Goal kick",
+                 "Corner kick", "AARs", "No AAR",
+                 # the positioning legend on p.212: "Goalkeeper / Referee / ... / Additional / assistant referee"
+                 "Goalkeeper", "Assistant", "referee", "Additional", "assistant referee"}
+# Player tags and diagram numbers, alone or leading a label: "(B2)", "(GK) (GK)", "11 (B)", "(GK)Offside".
+DIAGRAM_TAGS = re.compile(r"^(?:\s*(?:\([A-Z]{1,2}\d?\)|\d{1,2}))+")
+# Rule 8b: the captions under the handball pictures (p.116-117), a run of these alone. Left in, they
+# were taken for a sub-heading and hid "2. Indirect free kick" under it.
+HANDBALL_CAPTION = re.compile(r"^(?:No handball|Handball|\d{1,2})$")
+DIAGRAM_HEADING = re.compile(r"^\d{1,2}\.\s+[A-Z][^.]{0,60}$")
+# Rule 6b: typographic ligatures, so "ﬁnger" matches a search for "finger".
+LIGATURES = str.maketrans({"ﬀ": "ff", "ﬁ": "fi", "ﬂ": "fl", "ﬃ": "ffi", "ﬄ": "ffl"})
 # Rule 4: circular letterhead.
 CIRCULAR_NUMBER = re.compile(r"^Circular no\. \d+$")
 CIRCULAR_EXACT = {"The International Football Association Board", "theifab.com", "www.theifab.com"}
@@ -31,6 +49,58 @@ def load_pages():
     """Return the raw page records as a list of dicts."""
     with open(IN, "r", encoding="utf-8") as f:
         return [json.loads(line) for line in f]
+
+
+def is_diagram_label(line):
+    """True for a line that is only diagram labels: legend words, player tags, numbers."""
+    rest = DIAGRAM_TAGS.sub("", line).strip()
+    return rest == "" or rest in DIAGRAM_WORDS
+
+
+def drop_diagram_labels(lines):
+    """Rule 8: drop the labels of the pitch diagrams in the practical guidelines.
+
+    Every diagram's labels come out of the PDF as a run of short lines around its legend
+    ("Goalkeeper (GK)", "Defender", "Movement of the ball", "Offside", "offence", "(A)", "12").
+    Each run is found from its legend line outwards and dropped; text after a run (p.221) is
+    kept. A numbered heading directly above a run ("4. Offside" on p.231) was pushed below its
+    text by the page layout, so it is moved to the top of the page, where its section starts.
+    """
+    norm = [" ".join(line.split()) for line in lines]
+    drop = [False] * len(lines)
+    headings = []
+    for i, text in enumerate(norm):
+        legend = text == LEGEND or (
+            text == "Goalkeeper" and i + 1 < len(norm) and norm[i + 1] in ("Referee", "Defender"))
+        if not legend or drop[i]:
+            continue
+        start = i
+        while start > 0 and is_diagram_label(norm[start - 1]):
+            start -= 1
+        end = i
+        while end + 1 < len(lines) and is_diagram_label(norm[end + 1]):
+            end += 1
+        for j in range(start, end + 1):
+            drop[j] = True
+        if start > 0 and DIAGRAM_HEADING.match(norm[start - 1]) and not drop[start - 1]:
+            drop[start - 1] = True
+            headings.append(lines[start - 1])
+    return headings + [line for line, d in zip(lines, drop) if not d]
+
+
+def drop_handball_captions(lines):
+    """Rule 8b: drop runs of three or more lines that are only handball picture captions."""
+    kept, run = [], []
+    for line in [*lines, None]:
+        if line is not None and HANDBALL_CAPTION.match(line.strip()):
+            run.append(line)
+            continue
+        if len(run) < 3 or not any("andball" in r for r in run):
+            kept += run
+        run = []
+        if line is not None:
+            kept.append(line)
+    return kept
 
 
 def clean_text(text, doc_type, page):
@@ -74,8 +144,11 @@ def clean_text(text, doc_type, page):
 
         kept.append(line)
 
+    if doc_type == "laws":
+        kept = drop_handball_captions(drop_diagram_labels(kept))
+
     # Rule 6: whitespace.
-    text = "\n".join(kept).replace(" ", " ")
+    text = "\n".join(kept).replace(" ", " ").translate(LIGATURES)
     text = re.sub(r"[ \t]+", " ", text)
     text = re.sub(r" +\n", "\n", text)
     text = re.sub(r"\n{3,}", "\n\n", text)
@@ -105,6 +178,12 @@ def main():
                 continue
 
             text, section = clean_text(page["text"], page["doc_type"], page["page"])
+
+            # Rule 9: drop a Laws page that holds nothing but the book's title (the back cover).
+            if page["doc_type"] == "laws" and COVER_ONLY.match(" ".join(text.split())):
+                s["dropped"] += 1
+                continue
+
             record = {**page, "text": text, "section": section}
             f.write(json.dumps(record, ensure_ascii=False) + "\n")
 

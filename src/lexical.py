@@ -6,6 +6,7 @@ import difflib
 import math
 import re
 from collections import Counter
+from pathlib import Path
 
 import numpy as np
 
@@ -32,7 +33,54 @@ FAN_TERMS = {
     "professional foul": "denying obvious goal-scoring opportunity",
     "shootout": "penalties penalty shoot-out kicks penalty mark",
     "shoot-out": "penalties penalty shoot-out kicks penalty mark",
+    "swear": "offensive insulting abusive language",
+    "swears": "offensive insulting abusive language",
+    "swearing": "offensive insulting abusive language",
+    "argues": "dissent",
+    "arguing": "dissent",
+    "second yellow": "second caution sent off",
+    "encroaches": "encroachment",
+    "encroaching": "encroachment",
+    "area too early": "encroachment offends",
+    "box too early": "encroachment offends",
+    "striker": "attacker",
+    "strikers": "attackers",
+    "winger": "attacker",
+    "goalie": "goalkeeper",
+    "shoves": "pushes",
+    "shouts": "dissent offensive abusive",
+    "earring": "jewellery",
+    "earrings": "jewellery",
+    "center": "centre",
+    "already has a yellow": "second caution sent off",
+    "already booked": "second caution sent off",
+    "certain goal": "denying goal obvious goal-scoring opportunity",
+    "clean through": "denying obvious goal-scoring opportunity",
+    "through on goal": "denying obvious goal-scoring opportunity",
+    "last man": "denying obvious goal-scoring opportunity",
+    "one on one": "denying obvious goal-scoring opportunity",
+    "goal-bound": "denying goal obvious goal-scoring opportunity",
+    "handball": "handling hand arm",
+    "handballs": "handling hand arm",
+    "a penalty": "penalty kick awarded direct free kick offence inside penalty area",
+    "high foot": "playing dangerous manner",
+    "foot high": "playing dangerous manner",
+    "high boot": "playing dangerous manner",
+    "studs up": "serious foul play endangers",
+    "spits": "biting spitting sent off",
+    "shirt": "holding holds",
+    "pulls back": "holding holds",
+    "two-footed": "serious foul play excessive force",
+    "play on": "advantage allows play continue",
+    "clear attacking": "advantage allows play continue",
+    "off his line": "goalkeeper goal line kick retaken",
+    "off her line": "goalkeeper goal line kick retaken",
+    "another cautionable": "second caution same match sent off",
 }
+
+# Real words the Laws happen not to use, close to one they do. Left to the spelling fixer, "striker"
+# became "strike" and "hearing" became "wearing". The list is made by tools/known_words.py.
+KNOWN_WORDS = frozenset(Path(__file__).with_name("known_words.txt").read_text(encoding="ascii").split())
 
 STOPWORDS = set("""a an and are as at be been but by can could did do does for from had has have
 how i if in into is it its may might must not of on or our shall should so than that the their
@@ -91,10 +139,11 @@ def correct_spelling(question, vocabulary):
     """Replace words that are not in the corpus with a close corpus word, if there is one.
 
     Returns (corrected question, {wrong: right}). Short words and words with no close
-    match are left alone, so an off-topic question stays off-topic."""
+    match are left alone, so an off-topic question stays off-topic. So are the
+    football words in KNOWN_WORDS ("swears" is not a misspelt "wears")."""
     fixes = {}
     for word in set(words(question)):
-        if len(word) < 5 or word in vocabulary or word in STOPWORDS:
+        if len(word) < 5 or word in vocabulary or word in STOPWORDS or word in KNOWN_WORDS:
             continue
         match = difflib.get_close_matches(word, vocabulary, n=1, cutoff=0.85)
         if match:

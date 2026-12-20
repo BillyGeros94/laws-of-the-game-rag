@@ -21,6 +21,9 @@ import sys
 from openai import BadRequestError
 
 from config import GRADE_MODEL, GRADE_PASSAGE_CHARS
+from lexical import expand, terms
+
+PIECE_CHARS = 250   # a long line (a flattened table) is looked at in pieces of this size
 
 GRADE_PROMPT = """You grade passages from the IFAB Laws of the Game and related IFAB documents for a question.
 
@@ -41,13 +44,41 @@ Score every passage:
 Reply with JSON only, a score for every passage number: {"scores": {"1": 0, "2": 3, ...}}"""
 
 
-def format_passages(passages):
-    """Numbered passages, each with its location line and (shortened) text."""
+def excerpt(text, wanted):
+    """At most GRADE_PASSAGE_CHARS of a passage: its opening, then the lines that share the most terms
+    with the question, in their own order. Cutting every passage after its opening hid rules that
+    stand further down, such as the last case of a list."""
+    if len(text) <= GRADE_PASSAGE_CHARS:
+        return text
+    pieces = []                                       # (line number, piece)
+    for n, line in enumerate(text.split("\n")):
+        while len(line) > PIECE_CHARS:
+            cut = line.rfind(" ", 0, PIECE_CHARS)
+            cut = cut if cut > 0 else PIECE_CHARS
+            pieces.append((n, line[:cut]))
+            line = line[cut:].lstrip(" ")
+        pieces.append((n, line))
+    shared = [len(wanted & set(terms(piece))) for _, piece in pieces]
+    chosen, length = {0}, len(pieces[0][1])
+    for i in sorted(range(1, len(pieces)), key=lambda i: (-shared[i], i)):
+        if length + 1 + len(pieces[i][1]) <= GRADE_PASSAGE_CHARS:
+            chosen.add(i)
+            length += 1 + len(pieces[i][1])
+    out, last = "", None
+    for i in sorted(chosen):
+        if last is not None:
+            out += " ...\n" if i > last + 1 else " " if pieces[i][0] == pieces[last][0] else "\n"
+        out += pieces[i][1]
+        last = i
+    return out if last == len(pieces) - 1 else out + " ..."
+
+
+def format_passages(passages, question):
+    """Numbered passages, each with its location line and the part of its text that fits the question."""
+    wanted = set(terms(expand(question)))
     blocks = []
     for number, (location, text) in enumerate(passages, start=1):
-        if len(text) > GRADE_PASSAGE_CHARS:
-            text = text[:GRADE_PASSAGE_CHARS].rsplit(" ", 1)[0] + " ..."
-        blocks.append(f"[{number}] {location}\n{text}")
+        blocks.append(f"[{number}] {location}\n{excerpt(text, wanted)}")
     return "\n\n".join(blocks)
 
 
@@ -89,7 +120,7 @@ def grade(question, passages):
         extra_body={"reasoning_effort": "low"},
         messages=[{"role": "system", "content": GRADE_PROMPT},
                   {"role": "user", "content": f"Question: {question}\n\nPassages:\n\n"
-                                              f"{format_passages(passages)}"}],
+                                              f"{format_passages(passages, question)}"}],
     )
     for json_mode in (True, False):   # the provider rejects replies failing its JSON check
         try:

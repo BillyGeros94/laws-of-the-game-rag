@@ -1,0 +1,8 @@
+{
+  "count": 293,
+  "dim": 384,
+  "model": "BAAI/bge-small-en-v1.5",
+  "query_prefix": "Represent this sentence for searching relevant passages: ",
+  "chunks_sha256": "21eed04059718a9bfd96bf52fd745f1e074e70c2b4633cae5427df2e661ce4fb",
+  "vectors_sha256": "375f82e1e8a03935ca2681f714fedca1d8ff2713d86ed659289ea2414cd2aa1a"
+}

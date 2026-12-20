@@ -35,6 +35,12 @@ def breadcrumb(meta):
     return " > ".join(part for part in parts if part)
 
 
+def optional(chunk):
+    """True for "Notes and modifications": what a competition may choose (temporary dismissals,
+    youth football), not the rule for every match."""
+    return chunk["section"] == "Notes and modifications"
+
+
 def distinct(order, chunks, k):
     """The first k indices whose context the model has not already been given: two small
     chunks from the same sub-section would hand it the same text twice."""
@@ -109,8 +115,9 @@ def retrieve(question, k=TOP_K, mode=RETRIEVAL_MODE):
             graded = grade(question, [(breadcrumb(chunks[i]), chunks[i]["text"]) for i in pool])
             if graded is not None:
                 grades = {pool[n]: score for n, score in graded.items()}
-                # Best grade first; equal grades keep the search order (sorted() is stable).
-                kept = [i for i in sorted(pool, key=lambda i: -grades[i]) if grades[i] >= GRADE_MIN]
+                # Best grade first; within a grade the Laws come before the optional modifications,
+                # then the search order (sorted() is stable).
+                kept = [i for i in sorted(pool, key=lambda i: (-grades[i], optional(chunks[i]))) if grades[i] >= GRADE_MIN]
                 # Every passage good enough, up to MAX_SOURCES. With none, the grader is not
                 # trusted to refuse: it has graded a passage that answers the question 0, and
                 # it judges false premises ("six seconds") rather than topics. The hybrid

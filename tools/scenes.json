@@ -1,0 +1,179 @@
+{
+ "5": [
+  {
+   "family": "fouls",
+   "call": "Advantage",
+   "label": "Fouls"
+  }
+ ],
+ "8": [
+  {
+   "family": "restart",
+   "call": "Kick-off",
+   "label": "The restart"
+  },
+  {
+   "family": "restart",
+   "call": "Dropped ball",
+   "label": "The restart"
+  }
+ ],
+ "9": [
+  {
+   "family": "in_play",
+   "call": "In play",
+   "label": "In or out of play"
+  },
+  {
+   "family": "in_play",
+   "call": "Out of play",
+   "label": "In or out of play"
+  }
+ ],
+ "10": [
+  {
+   "family": "goal",
+   "call": "Goal",
+   "label": "Goal or no goal"
+  },
+  {
+   "family": "goal",
+   "call": "No goal",
+   "label": "Goal or no goal"
+  }
+ ],
+ "11": [
+  {
+   "family": "offside",
+   "call": "Offside",
+   "label": "Offside"
+  },
+  {
+   "family": "offside",
+   "call": "Onside",
+   "label": "Offside"
+  },
+  {
+   "family": "offside",
+   "call": "Offside position, no offence",
+   "label": "Offside"
+  }
+ ],
+ "12": [
+  {
+   "family": "cards",
+   "call": "Yellow",
+   "label": "Disciplinary action"
+  },
+  {
+   "family": "cards",
+   "call": "Red",
+   "label": "Disciplinary action"
+  },
+  {
+   "family": "cards",
+   "call": "Second yellow, then red",
+   "label": "Disciplinary action"
+  },
+  {
+   "family": "cards",
+   "call": "No card",
+   "label": "Disciplinary action"
+  },
+  {
+   "family": "fouls",
+   "call": "No foul, play on",
+   "label": "Fouls"
+  },
+  {
+   "family": "penalty",
+   "call": "Penalty",
+   "label": "The penalty kick"
+  },
+  {
+   "family": "penalty",
+   "call": "No penalty",
+   "label": "The penalty kick"
+  },
+  {
+   "family": "dogso",
+   "call": "Red",
+   "label": "Denying a goal"
+  },
+  {
+   "family": "dogso",
+   "call": "Yellow",
+   "label": "Denying a goal"
+  },
+  {
+   "family": "dogso",
+   "call": "No card",
+   "label": "Denying a goal"
+  },
+  {
+   "family": "handball",
+   "call": "Handball",
+   "label": "Handball"
+  },
+  {
+   "family": "handball",
+   "call": "Not handball",
+   "label": "Handball"
+  }
+ ],
+ "13": [
+  {
+   "family": "fouls",
+   "call": "Direct free kick",
+   "label": "Fouls"
+  },
+  {
+   "family": "fouls",
+   "call": "Indirect free kick",
+   "label": "Fouls"
+  },
+  {
+   "family": "penalty",
+   "call": "Free kick outside the box",
+   "label": "The penalty kick"
+  }
+ ],
+ "14": [
+  {
+   "family": "penalty",
+   "call": "Retake",
+   "label": "The penalty kick"
+  },
+  {
+   "family": "penalty",
+   "call": "No retake",
+   "label": "The penalty kick"
+  },
+  {
+   "family": "penalty",
+   "call": "Goal stands",
+   "label": "The penalty kick"
+  }
+ ],
+ "15": [
+  {
+   "family": "restart",
+   "call": "Throw-in",
+   "label": "The restart"
+  }
+ ],
+ "16": [
+  {
+   "family": "restart",
+   "call": "Goal kick",
+   "label": "The restart"
+  }
+ ],
+ "17": [
+  {
+   "family": "restart",
+   "call": "Corner",
+   "label": "The restart"
+  }
+ ]
+}

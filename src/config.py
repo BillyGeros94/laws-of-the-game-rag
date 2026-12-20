@@ -17,12 +17,12 @@ TOP_K = 4         # how many passages dense and hybrid mode return (and grade mo
 CANDIDATES = 20   # how many results each search contributes to the fusion
 RRF_K = 60        # reciprocal rank fusion constant (the usual value)
 
-# Grade mode: the grader sees the GRADE_POOL best search results, each shortened to
+# Grade mode: the grader sees the GRADE_POOL best search results, each shortened (grade.excerpt) to
 # GRADE_PASSAGE_CHARS (Groq's free tier allows 8,000 tokens a minute per model; this keeps a
-# grading call near 2,500 tokens). Every passage graded GRADE_MIN or more (on 0-3) is kept, up
+# grading call near 3,300 tokens). Every passage graded GRADE_MIN or more (on 0-3) is kept, up
 # to MAX_SOURCES. With none, or if grading fails, the top TOP_K of the hybrid search are used.
 GRADE_MODEL = "openai/gpt-oss-20b"
-GRADE_POOL = 12
+GRADE_POOL = 16
 GRADE_PASSAGE_CHARS = 600
 GRADE_MIN = 2
 MAX_SOURCES = 6
