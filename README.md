@@ -1,154 +1,105 @@
-# Laws of the Game Q&A
+# Ask the Laws
 
-A retrieval-augmented generation (RAG) app that answers questions about the IFAB **Laws of the Game 2026/27**. Every answer is drawn only from the retrieved passages and cites them with their pages, so it can be checked against the Laws.
+Describe something that happened on a football pitch and get the referee's answer from the Laws of the Game 2026/27, with the words it relies on quoted and the decision drawn on a pitch. When the Laws don't settle it, it says so.
 
-**Live app:** https://laws-of-the-game-rag-billygeros.streamlit.app/
+**[Ask a question → ask-the-laws.pages.dev](https://ask-the-laws.pages.dev)**
 
-> An independent reference, not affiliated with The IFAB. Each answer cites the passages and pages it comes from.
+![An answer with its call, the quoted Law, the drawing and the passages behind it](docs/answer.png)
 
-## What it covers
+A language model asked about football rules will answer confidently from memory, including from old editions. This system may only use passages it has just retrieved, and code checks what it wrote before any decision is shown.
 
-| Document | Used for |
-|---|---|
-| Laws of the Game 2026/27 (the full book) | The Laws, the summary of Law changes, the glossary, the guidelines |
-| IFAB Circulars 32, 33 and 34 | AGM decisions, additional Law changes, clarifications |
-| Two trial protocols | Tactical goalkeeper injuries; VAR review of attacking-team offences at set pieces |
+## What happens to a question
 
-Sources and where they come from: [SOURCES.md](data/SOURCES.md). Questions are answered in English only.
-
-## How it works
-
-```
-PDFs → parse → clean → chunk → embed + index
-
-question → embedding search ─┐
-         → keyword search ───┴→ fuse → grade (LLM) → gate → generate → cited answer
+```mermaid
+flowchart LR
+    Q[Question] --> S[Search<br/>by meaning and by words]
+    S --> G[Grade<br/>which passages answer it?]
+    G --> A[Answer<br/>from those passages only]
+    A --> C[Call<br/>offside, penalty, red card…]
+    C --> V{Proven?}
+    V -->|yes| D[Call shown and drawn]
+    V -->|no| N[Answer without a call]
 ```
 
-| Stage | Script | What it does |
-|---|---|---|
-| Parse | `src/parse.py` | Extracts the text of each page with `pypdf` into `pages_raw.jsonl` (275 pages) |
-| Clean | `src/clean.py` | Removes running footers, page numbers and letterheads, drops near-empty pages and the redline pages (see below), and records each page's Law section |
-| Chunk | `src/chunk.py` | Splits the text into 296 chunks that follow the structure of the Laws, each with a larger context (see below); 295 are indexed |
-| Index | `src/ingest.py` | Embeds the chunks with `BAAI/bge-small-en-v1.5` (384 dimensions) and stores them in a persistent Chroma index with cosine distance |
-| Retrieve | `src/retrieve.py`, `src/lexical.py`, `src/grade.py` | Runs an embedding search and a BM25 keyword search and merges them; `openai/gpt-oss-20b` on Groq grades the top 12 from 0 to 3, and every passage graded 2 or more is kept (at most 6) |
-| Answer | `src/rag.py`, `src/generate.py` | Applies the gate, then asks `openai/gpt-oss-120b` on Groq (OpenAI-compatible API, temperature 0) to answer from the numbered sources |
-| App | `app.py`, `ui.py` | Streamlit page that shows the answer, the passages it was given and their pages |
+1. **Search.** An embedding search finds passages that mean the same as the question, and a keyword search (BM25) finds those that share its words. Merged, the best 16 of 293 go on. Fan terms are translated first ("dive" to simulation, "booked" to caution) and typing errors corrected. A question far from anything in the Laws is refused here.
+2. **Grade.** `gpt-oss-20b` scores each passage from 0 to 3 for whether it states the rule. At most six go on, so a simple question gets one or two and a question that needs two rules can get both.
+3. **Answer.** `gpt-oss-120b` writes from those passages alone and cites each one. If they don't hold the answer it must use a fixed sentence: "The provided documents do not contain this."
+4. **Call.** `qwen3.8-27b` reads the finished answer and names the decision, choosing from a fixed list.
+5. **Check.** This part is code. The call must quote a passage that was really retrieved, word for word, from a Law that can make that decision. If any check fails, the call is dropped and the answer stands without it. Quotes in the answer are marked only where they are found in the source.
 
-Settings (model names, the retrieval mode, the grading limits, the gate, the refusal sentence) live in one place: `src/config.py`.
+## How good is it?
 
-### Design choices
+Tested in December 2026 on 27 questions kept apart while the system was built, each with its expected call and the words of the Law behind it:
 
-- **Chunks that follow the Laws.** The Laws book is organised as Law > numbered section ("4. Disciplinary action") > unnumbered sub-heading ("Cautions for unsporting behaviour") > text and lists. A chunk does not cross any of these boundaries unless it is too short to stand alone (minimum 300 characters), and is capped at 1,500 characters, with a 200-character overlap only where a long block had to be split. The longest chunk is 409 tokens, under the embedding model's 512-token limit, so nothing is silently truncated.
-- **Sub-headings found by their shape.** Unnumbered sub-headings are not marked in the extracted text. A line counts as one when it is short, in sentence case, has no end punctuation, and stands on its own (the previous line ends a sentence or the next one starts a paragraph). Capitalised diagram labels, table rows, the glossary and the front matter are excluded. The rule finds 117 sub-headings, checked by hand.
-- **Long lists split into small groups.** Many rules are single items in long lists; the simulation rule, for example, is one of 16 cautionable offences. A whole list in one chunk matches no single question well, so lists of more than 7 items are split into groups of at most 5, each starting with the list's opening line ("A player is cautioned if they:").
-- **Small to big.** Each chunk also stores a context: the surrounding text of the same sub-section, up to 2,500 characters. Searching uses the small chunk, so matches are precise; the model answers from the context, so it sees the whole rule, and no two sources it receives share a context.
-- **Context for the search, not for the reader.** Each chunk is searched with a breadcrumb in front (document, Law, section, sub-heading), but the stored and displayed text is the original.
-- **Query instruction.** `bge` was trained with an instruction prefix on questions, so every question is embedded with it.
-- **No redline.** Pages 170–192 of the Laws book list every Law change with the deleted words struck through. Text extraction keeps struck-through words as ordinary words ("a maximum of six eight may be used"), so these pages are left out; the current wording is in the Laws themselves. The plain summary of changes on pages 167–169 is kept.
-- **Hybrid retrieval.** Embedding search finds passages that mean the same as the question; BM25 keyword search finds passages that share its exact words, which matters for rule text ("touches a match official", "goes directly into the goal"). The two rankings are merged by reciprocal rank fusion. On the evaluation questions, keyword search (with the glossary below) did not on its own change which questions were found; the grading step did (see [Retrieval](#retrieval)).
-- **Fan terms and typos.** Before keyword search, a short hand-made glossary adds the Laws' words for terms the Laws avoid ("dive" → simulation, "booked" → caution, "back-pass", "keeper"), and words not found anywhere in the documents are corrected to a close word that is ("substitues" → "substitutes"). See `src/lexical.py`.
-- **A language model grades the candidates.** `gpt-oss-20b` reads the question and the 12 best search results (each shortened to 600 characters) and scores each one: 3 states the rule asked about, 2 part of it, 1 same topic, 0 unrelated. Unlike the search, it links everyday words to the Laws' terms ("dives to win a free kick" to the simulation rule). Every passage graded 2 or more goes to the answer model, at most 6, so a simple question gets one or two sources and a question needing two rules can get both.
-- **A gate that the grader does not control.** A passage graded 2 or more always passes. When none is, the grader is not trusted to refuse: it sometimes grades every passage 0, including the one that answers the question, and it judges false premises ("six seconds") rather than topics. The top 4 search results then go to the answer model, which refuses if they do not answer. Only questions far from anything in the Laws (cosine distance above 0.32) are refused without a model call.
-- **A prompt with strict source rules.** The model may use only the numbered sources, must refuse with a fixed sentence when they do not contain the answer, must cite source numbers, and must say when a source is a trial protocol and not part of the Laws. Incident questions get a structured answer (decision, applicable Law, analysis, referee judgment).
+| | Result |
+|---|---:|
+| Handled correctly | **21 of 27 (78%)** |
+| Match situations given the right call | 17 of 23 |
+| Match situations shown a wrong call | 1 of 23 |
+| Questions the Laws can't answer, refused | 4 of 4 |
 
-## Evaluation
+Of the six misses, three were given no call, two were given one outcome where it depends, and one was given a wrong call. **The design aims to fail that way:** an answer without a verdict is less harmful than a confident wrong one.
 
-The evaluation set is [`data/eval/questions.csv`](data/eval/questions.csv): 26 questions, each with an expected answer, source file and pages, key phrases and a difficulty. It has 21 answerable questions (6 easy, 9 medium, 6 hard), including one with a false premise, and 5 unanswerable ones. [`src/eval.py`](src/eval.py) runs every question through the system and saves the results; the graded results are in [`data/eval/results_graded.csv`](data/eval/results_graded.csv).
+It is a small set, so one question moves the score by almost four points. The system has been improved since, and the next test will use new questions.
 
-### Retrieval
+An earlier version answered 19.5 of 21 questions correctly on the set it was developed with ([results](data/eval/results_graded.csv)). That figure flatters it, which is why the one above comes from unseen questions.
 
-A question counts as a hit when a passage sent to the answer model comes from the expected file, overlaps the expected pages, and contains one of the question's key phrases (`expected_phrases`), so a passage that only shares a page with the answer does not count. `python src/eval.py --retrieval-only` measures this, and `--mode` compares the three retrieval modes on the same questions.
+## Decisions that shaped it
 
-| Retrieval mode (21 answerable questions) | Relevant passage sent | Ranked first | Sources sent |
-|---|---|---|---|
-| Embedding search only (`dense`) | 18 (86%) | 17 (81%) | 4 |
-| Embedding and keyword search (`hybrid`) | 18 (86%) | 16 (76%) | 4 |
-| Hybrid, then language-model grading (`grade`, used by the app) | **20 (95%)** | **19 (90%)** | 2.7 on average, at most 6 |
+- **Passages follow the Laws, not a word count.** Each one stays inside a Law, section and sub-heading, and long lists are split into small groups that keep their opening line ("A player is cautioned if they:"). Search uses the short passage, while the answer is written from the whole section around it.
+- **The struck-through pages are left out.** The book lists every change with the deleted words crossed out. Text extraction loses the line and keeps the words ("a maximum of six eight may be used"), so old rules would have become sources.
+- **Grading made the difference in retrieval.** On the development questions, search alone found the right passage for 18 of 21, with or without keywords. With the grader it was 19 or 20, depending on the run.
+- **The grader can't refuse on its own.** It sometimes scores every passage 0, including the right one. When that happens the best search results still go to the answering model.
+- **Naming the call is a separate step.** Asking the answering model for a verdict as well would have meant changing a prompt that already worked. A second model reads the answer instead, and code checks it.
+- **Python and JavaScript must agree.** The index and the evaluation are in Python and the live system runs in JavaScript. Tests compare the two on search results, prompts and corrected spelling.
 
-Grading makes the difference. Both searches miss the simulation rule for "dives to win a free kick" (Q17) and the rule for a ball that touches the referee and goes into the goal (Q09); the grader finds both. On these questions, adding keyword search to the embedding search does not change which questions are found. Q20 is missed in every mode (see *Failure examples*).
+## Limits
 
-The `grade` row is from the full evaluation run ([`results_graded.csv`](data/eval/results_graded.csv)). The grader is a language model, so its results vary between runs: a separate retrieval-only run ([`results_retrieval_grade.csv`](data/eval/results_retrieval_grade.csv)) found 19 of 21 and ranked 18 first, also missing Q19. The `dense` and `hybrid` rows involve no language model and repeat exactly.
+- It judges the situation as described. Many decisions depend on details or on the referee's opinion, and then it says so.
+- It knows the Laws of the Game 2026/27, IFAB circulars 32 to 34 and two trial protocols. Competition rules, suspensions and match news are outside it.
+- About 30 pages have diagrams, such as the handball ones, and only their words are read.
+- The pitch drawings show a typical case of the call, not the exact situation.
+- English only.
+- The language models run on a free quota, so at busy times it asks you to try again.
 
-### Answers
+It is an independent project, not affiliated with The IFAB. For a real match decision, check the Laws.
 
-Each answer is scored on three checks: **correct** (1, 0.5 for true but incomplete, or 0), **grounded** (no claim beyond the retrieved text) and **cited** (the cited source numbers support what is attributed to them). Unanswerable questions score only on a correct refusal. A refusal of an answerable question scores 0 for correct and for cited, with credit for grounded.
+## Run it
 
-| Measure (21 answerable questions) | Result |
-|---|---|
-| **Correct** | **19.5 (93%)** |
-| Grounded | 21 (100%) |
-| Cited | 19 (90%) |
-| Refused although answerable | 1 |
-| Confidently wrong | 0 |
-| Unanswerable questions refused | 5 / 5 (2 by the gate, 3 by the model) |
-
-Weighting questions by difficulty (1, 2 or 3; unanswerable 2) and averaging the three checks:
-
-| Tier | Weighted score |
-|---|---|
-| Easy | 6.0 / 6 |
-| Medium | 17.7 / 18 |
-| Hard | 15.0 / 18 |
-| Unanswerable | 10 / 10 |
-| **Total** | **48.7 / 52 (94%)** |
-
-**Read these numbers with care.** There are only 26 questions, so one question moves the score by several points. The system was tuned on these same questions, they were written with the source text open (so their wording may sit closer to the Laws than real users' questions would), the grades are a draft by an AI assistant checked by the author, and each question was run once; the same model can answer differently on a repeat run even at temperature 0. A larger set of questions the system was not tuned on is in preparation; [`data/eval/questions_new_draft.csv`](data/eval/questions_new_draft.csv) is a first draft.
-
-### Failure examples
-
-- **A question that needs two rules.** "If the ball touches the referee inside the penalty area and goes into the goal, how is play restarted?" is refused. The answer needs Law 9 (the ball is out of play when it touches a match official and goes directly into the goal) and the dropped-ball procedure (inside the penalty area the ball is dropped for the goalkeeper). The grader keeps only the dropped-ball page, and without Law 9 the model does not answer.
-- **A false premise left standing.** "Why is a goalkeeper allowed to hold the ball for six seconds?" gets the real rule (more than eight seconds, then a corner kick), but the answer treats six seconds as simply within the limit instead of saying that the question's premise is wrong.
-- **The grader grading everything 0.** On 3 of 21 answerable questions (Q01, Q04, Q18) the grader scored every candidate 0, including the passage that answers the question. The gate does not refuse on grades alone, so the top search results went to the answer model instead, and all three were answered correctly.
-
-## Known limitations
-
-- **The grader is a language model and makes mistakes.** It sometimes grades every passage 0 (handled by the fallback above), and it can drop a passage a question needs, as with Law 9 for Q20. Each question costs a second model call.
-- **The fan-term glossary is hand-made and short.** It covers a few common terms; others ("pen", "cycling shorts") rely on the embedding search and the grader. It was written with the evaluation questions in view, so its effect on them is not independent evidence.
-- **Diagrams and image-only pages are lost.** About 30 pages with images lose their diagram content, which probably includes the handball diagrams. Four pages were image-only and were dropped.
-- **The Law changes lose their explanations.** Leaving out the redline pages (170–192) also leaves out IFAB's short explanation of why each Law changed. Questions about the reasons for a change rely on the circulars and the summary on pages 167–169.
-- **One free API key, shared by every visitor.** Groq's free tier allows 8,000 tokens a minute for each model. A grading call uses about 2,500 tokens and an answer about 2,000, so the app can serve roughly three questions a minute before it reports that the service is busy.
-- **Sub-headings are found by a heuristic.** A few diagram captions on the signal pages ("Free kick for attacking team", "Red and yellow card") are treated as sub-headings, and a sub-heading too short to stand alone is merged with the next one.
-- **The model sometimes adds detail**, misapplies a nearby rule, or omits facts that were in the retrieved text. Its native citation marks (`【1†…】`) are rewritten as `[1]`.
-- **English only.** The embedding model is English-only.
-- **Some extraction defects:** one page of the VAR trial protocol extracts badly.
-- **The IFAB documents are not covered by this repository's license** (see below).
-
-## Run it yourself
+Python 3.13, and a free API key from [Groq](https://console.groq.com) for the language models. The built index is in the repository.
 
 ```bash
-git clone https://github.com/BillyGeros94/laws-of-the-game-rag.git
-cd laws-of-the-game-rag
 python -m venv .venv
-source .venv/bin/activate        # Windows (Git Bash): source .venv/Scripts/activate
+source .venv/bin/activate            # Windows (Git Bash): source .venv/Scripts/activate
 pip install -r requirements.txt
-export GROQ_API_KEY="your-key"   # a free key from console.groq.com; never commit it
-streamlit run app.py
+export GROQ_API_KEY="your-key"       # never commit it
+
+python src/rag.py "How many substitutes are allowed in a match?"
+python src/eval.py --retrieval-only --mode dense   # or hybrid, or grade
+python -m unittest discover tests    # needs no model and no key
 ```
 
-The repository includes the built index, so the app runs without rebuilding it. To rebuild from the PDFs, download the documents listed in [SOURCES.md](data/SOURCES.md) into `data/raw/` and run, in order:
+To rebuild the index, download the documents listed in [SOURCES.md](data/SOURCES.md) into `data/raw/`, then run:
 
 ```bash
 python src/parse.py && python src/clean.py && python src/chunk.py && python src/ingest.py
+python tools/export_index.py         # the index as files for the site
+python tools/build_pages.py          # the Laws pages
 ```
 
-Other commands:
+The site runs on Cloudflare Pages. It needs a Workers AI binding `AI` for the embeddings, a KV binding `ANSWERS` for saved answers, and the secrets `GROQ_API_KEY` and `TURNSTILE_SECRET`.
 
-```bash
-python src/rag.py "How many substitutes are allowed in a match?"   # command line
-python src/eval.py --retrieval-only    # retrieval hit rate only; grading still calls the model
-python src/eval.py --retrieval-only --mode dense    # compare: dense, hybrid or grade
-python src/eval.py                     # full evaluation; writes data/eval/results.csv
-python -m unittest discover tests      # unit tests; no models or API calls
-```
+## What is where
 
-Changing the embedding model means changing `src/config.py` and re-running `src/ingest.py`.
+| Folder | Contents |
+|---|---|
+| `src/` | The Python pipeline, from PDF to index to answer, and the evaluation |
+| `functions/` | The live system: search, grading, answering, the call and its checks |
+| `web/` | The site, with a page for each of the 17 Laws |
+| `data/eval/` | The questions and the graded results |
+| `tests/` | Unit tests, and the Python against JavaScript comparison |
+| `index/`, `data/processed/` | The search index and the passages it holds |
 
-## Notes
+## Licence
 
-- **Shared quota.** The app uses one free Groq key shared by all visitors, so at busy times it reports that the usage limit has been reached; a per-minute limit clears within a minute.
-- **Privacy.** Questions you type are sent to Groq to grade the passages and generate the answer. Do not enter anything personal.
-
-## License
-
-The code in this repository is released under the [MIT License](LICENSE). The Laws of the Game and the IFAB circulars and protocols are published by The IFAB and are not covered by this license; they remain the property of their owner. See [SOURCES.md](data/SOURCES.md).
+The code is under the [MIT License](LICENSE). The Laws of the Game, the circulars and the protocols belong to The IFAB and are not covered by it: see [SOURCES.md](data/SOURCES.md). Questions are sent to Groq to be answered and answers are saved for 180 days, so don't enter anything personal.

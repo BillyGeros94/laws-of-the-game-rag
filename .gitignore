@@ -9,10 +9,9 @@ __pycache__/
 .pytest_cache/
 .ipynb_checkpoints/
 
-# Secrets: the Groq key lives only in an environment variable or Streamlit secrets
+# Secrets: the Groq key lives only in an environment variable
 .env
 .env.*
-.streamlit/secrets.toml
 
 # Source PDFs and their full extracted text: published by IFAB, not redistributed here
 # (see SOURCES.md). Rebuild them locally with parse.py and clean.py.
@@ -28,7 +27,7 @@ data/processed/pages_clean.jsonl
 Thumbs.db
 
 # NOTE: index/ and data/processed/chunks.jsonl are deliberately NOT ignored.
-# The deployed app needs the built index.
+# The evaluation and the export to the site read the built index.
 
 # Parity-test fixtures: rebuilt by tests/parity/make_fixtures.py
 tests/parity/fixtures.json
