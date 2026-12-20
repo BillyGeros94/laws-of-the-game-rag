@@ -14,5 +14,5 @@ jobs:
           python-version: '3.13'
           cache: pip
       # The unit tests load no models and call no API, so no secret is needed
-      - run: pip install -r requirements.txt
-      - run: python -m unittest discover tests
+      - run: pip install -r requirements.txt pytest
+      - run: python -m pytest -q tests

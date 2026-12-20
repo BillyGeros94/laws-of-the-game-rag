@@ -76,7 +76,7 @@ export GROQ_API_KEY="your-key"       # never commit it
 
 python src/rag.py "How many substitutes are allowed in a match?"
 python src/eval.py --retrieval-only --mode dense   # or hybrid, or grade
-python -m unittest discover tests    # needs no model and no key
+pip install pytest && python -m pytest tests    # needs no model and no key
 ```
 
 To rebuild the index, download the documents listed in [SOURCES.md](data/SOURCES.md) into `data/raw/`, then run:
