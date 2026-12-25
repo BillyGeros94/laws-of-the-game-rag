@@ -2,11 +2,13 @@
 // a tap replays it).
 import "./chrome.js";
 import { LINES, sceneFor, playScene } from "./pitch.js";
+import { factScene } from "./facts.js";
 import { escapeHtml, cardOf } from "./render.js";
 
 const figures = [...document.querySelectorAll("figure.scene[data-family]")];
 
 function sceneOf(fig) {
+  if (fig.dataset.family === "fact") return factScene(fig.dataset.call);
   const scene = sceneFor({ family: fig.dataset.family, call: fig.dataset.call });
   if (!scene) return null;
   const label = fig.dataset.label;   // the 404 page names its own ball

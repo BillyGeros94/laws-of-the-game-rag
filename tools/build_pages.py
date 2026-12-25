@@ -78,12 +78,12 @@ QUESTIONS = {
          "The goalkeeper holds the ball in his hands inside his area for more than eight seconds. What is given?"],
 }
 
-# The test results shown on How it answers: the last run on questions never used before (update after each run).
+# The test results shown on How it answers: 87 questions, first unseen, then again after the improvements (update after each run).
 TESTS = {
-    "unseen": ("21 of 27", "questions the system had never seen were handled correctly (78%)"),
-    "calls": ("17 of 23", "match situations were given the right call"),
-    "refused": ("4 of 4", "questions the Laws can't answer were refused, not guessed"),
-    "wrong": ("1 of 23", "match situations was shown a wrong call"),
+    "unseen": ("71 of 87", "questions answered correctly the first time the system saw them (82%)"),
+    "calls": ("74 of 87", "answered correctly after the improvements, on the same questions (85%)"),
+    "refused": ("5 of 5", "questions the Laws can't answer were refused, not guessed"),
+    "wrong": ("7 of 87", "were given a wrong ruling after the improvements"),
 }
 
 e = lambda s: html.escape(str(s), quote=True)
@@ -97,11 +97,14 @@ THEME_BTN = """<button class="theme" type="button" aria-label="Theme">
       </button>"""
 
 
-def page(*, title, description, path, image, current, body, script="/assets/page.js", passages=293):
+PASSAGES = len(json.loads((ROOT / "functions" / "_data" / "chunks.json").read_text(encoding="utf-8")))
+
+
+def page(*, title, description, path, image, current, body, script="/assets/page.js", passages=PASSAGES):
     here = ' aria-current="page"'
     nav = "".join(
         f'<a href="{href}"{here if key == current else ""}>{label}</a>'
-        for key, href, label in (("ask", "/", "Ask"), ("laws", "/laws/", "The 17 Laws"), ("how", "/how/", "How it answers")))
+        for key, href, label in (("ask", "/", "Ask"), ("laws", "/laws/", "The 17 Laws"), ("referee", "/referee/", "You're the referee"), ("how", "/how/", "How it answers")))
     full = f"{title} · Laws of the Game" if title != "Laws of the Game" else title
     return f"""<!doctype html>
 <html lang="en">
@@ -131,6 +134,7 @@ def page(*, title, description, path, image, current, body, script="/assets/page
 <script src="/assets/theme.js"></script>
 <link rel="stylesheet" href="/assets/app.css">
 <script type="module" src="{script}"></script>
+<script defer src="/assets/track.js" data-to="https://site-analytics.billymatrix7.workers.dev/hit"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
@@ -148,6 +152,7 @@ def page(*, title, description, path, image, current, body, script="/assets/page
 
   <footer>
     <p>Answers come only from the IFAB Laws of the Game 2026/27, IFAB circulars 32 to 34 and two IFAB trial documents. Not an official IFAB service; check the Laws for any match decision.</p>
+    <p>Questions and answers are saved for up to 180 days, so they can be shared and the app can improve. Please leave out personal details. Visits are counted without cookies.</p>
     <a class="mono" href="{REPO}">Source on GitHub</a>
   </footer>
 </div>
@@ -231,9 +236,12 @@ def law_sections(chunks, title):
                 text = text[len(sub):].lstrip()
         lo, hi = cur["pages"]
         cur["pages"] = [min(lo or 999, c["page_start"]), max(hi or 0, c["page_end"])]
-        for line in text.split("\n"):
-            line = line.strip()
-            if not line or line == title:
+        lines = [line.strip() for line in text.split("\n") if line.strip()]
+        # a passage that starts inside an item repeats the item's own line, which the page already shows
+        if len(lines) > 1 and lines[0].startswith("•") and lines[1].startswith("◦") and ("li", lines[0].lstrip("• ").strip()) in cur["blocks"]:
+            lines = lines[1:]
+        for line in lines:
+            if line == title:
                 continue
             m = HEAD_LINE.match(line)
             if m and line != cur["heading"]:
@@ -247,6 +255,8 @@ def law_sections(chunks, title):
                 cur["blocks"].append(("diag", line[9:]))
             elif line.startswith("•"):
                 cur["blocks"].append(("li", line.lstrip("• ").strip()))
+            elif line.startswith("◦"):          # an item inside the one above it
+                cur["blocks"].append(("li2", line.lstrip("◦ ").strip()))
             elif line.startswith("*"):
                 cur["blocks"].append(("fn", line))
             else:
@@ -260,10 +270,26 @@ def pages_label(lo, hi):
 
 
 def blocks_html(blocks):
-    out, in_list = [], False
+    out, in_list, inner, loose = [], False, False, False
     for kind, text in blocks:
-        if kind == "li" and not in_list:
+        if kind == "li2" and not inner and not (out and out[-1].endswith("</li>") and in_list and not loose):
+            kind = "li"                       # its opening line is a paragraph: a list of its own, set in
+            if not loose:
+                if in_list:
+                    out.append("</ul>")
+                out.append('<ul class="set-in">'); in_list = loose = True
+        elif loose:
+            out.append("</ul>"); in_list = loose = False
+        if kind in ("li", "li2") and not in_list:
             out.append("<ul>"); in_list = True
+        if inner and kind != "li2":
+            out.append("</ul></li>"); inner = False
+        if kind == "li2":
+            if not inner:
+                out[-1] = out[-1][:-len("</li>")]      # inside the item above, which stays open around it
+                out.append("<ul>"); inner = True
+            out.append(f"<li>{e(text)}</li>")
+            continue
         if kind != "li" and in_list:
             out.append("</ul>"); in_list = False
         if kind == "li":
@@ -276,6 +302,8 @@ def blocks_html(blocks):
             out.append(f'<p class="fn">{e(text)}</p>')
         else:
             out.append(f"<p>{e(text)}</p>")
+    if inner:
+        out.append("</ul></li>")
     if in_list:
         out.append("</ul>")
     return "\n".join(out)
@@ -297,11 +325,11 @@ def law_page(n, sections, n_passages, span, scenes):
             for s in scenes)
         figs = f"""
     <section class="scenes" aria-labelledby="sc-h">
-      <h2 class="mono" id="sc-h">The calls of Law {n}, drawn · tap one to replay it</h2>
+      <h2 class="mono" id="sc-h">Law {n}, drawn · tap one to replay it</h2>
       <div class="scenegrid">
 {items}
       </div>
-      <p class="mono illus-note">Illustrations: one typical case of each call, not every case.</p>
+      <p class="mono illus-note">Illustrations: typical cases, not every case.</p>
     </section>"""
     tries = "\n".join(f'<li><a href="/?q={quote(q)}">{e(q)}</a></li>' for q in QUESTIONS.get(n, []))
     toc = "\n".join(
@@ -373,9 +401,9 @@ def how_page():
 
     <ol class="howsteps">
       <li><span class="mono">01 · Search</span><h2>Find the passages</h2>
-        <p>Your question is compared with 293 passages from the Laws of the Game 2026/27, three IFAB circulars and two trial protocols, both by meaning and by exact words. The sixteen closest go on. A question nowhere near anything in the Laws is refused here.</p></li>
+        <p>Your question is compared with {PASSAGES} passages from the Laws of the Game 2026/27, three IFAB circulars and two trial protocols, both by meaning and by exact words. The sixteen closest go on. A question nowhere near anything in the Laws is refused here.</p></li>
       <li><span class="mono">02 · Grade</span><h2>Keep the ones that answer</h2>
-        <p>A language model reads those sixteen and scores how well each one answers the question. Only passages that state the rule go on, at most six, so a simple question gets one or two and a question that needs two rules can get both.</p></li>
+        <p>A language model reads those sixteen and scores how well each one answers the question. The passages that state the rule go on, together with the three best search results, at most six in all.</p></li>
       <li><span class="mono">03 · Answer</span><h2>Write from them alone</h2>
         <p>A larger model writes the answer from those passages and nothing else, citing each one by number. If they don't answer the question, it must say <q>The provided documents do not contain this.</q></p></li>
       <li><span class="mono">04 · Check</span><h2>Prove every line</h2>
@@ -387,7 +415,7 @@ def how_page():
       <div class="stats">
 {stats}
       </div>
-      <p class="small">Measured in December 2026 on 27 questions kept apart while the system was built, each with its expected call and the words of the Law behind it. Of the six misses, three were given no call, two were given one outcome where it depends, and one was given a wrong call. It is a small set, so read the numbers with care. The system has been improved since; the next test uses new questions.</p>
+      <p class="small">Measured in December 2026 on 87 questions written after the system was built, each with its expected ruling and the words of the Law behind it. A partly correct answer counts as half. The first test showed what to improve, so the second score is on questions that guided the work. It declines far fewer questions than before, and gives two more wrong rulings: seven, up from five.</p>
     </section>
 
     <section class="howsec" aria-labelledby="c-h">
@@ -415,6 +443,32 @@ def how_page():
     </section>"""
     return page(title="How it answers", description="Search, grade, answer, check: how every answer is built only from the Laws of the Game, and how it is tested.",
                 path="/how/", image="how", current="how", body=body)
+
+
+def referee_page():
+    body = f"""    <div class="phead"><p class="mono" id="g-kicker">Five situations a round</p>
+      <h1 class="ptitle">You're the referee.</h1>
+      <p class="lede">Read what happened, make the call, then see what the Laws say. Nobody has a yellow card yet, unless it says so.</p></div>
+    <noscript><p class="lede">The game needs JavaScript. The Laws themselves are on <a href="/laws/">the 17 Laws</a>.</p></noscript>
+    <section class="game" id="game" aria-label="The game" hidden>
+      <div class="gplay" id="g-play">
+        <article class="paper">
+          <div class="gtop"><span class="mono" id="g-count"></span><span class="gdots" id="g-dots" aria-hidden="true"></span></div>
+          <h2 id="g-q" tabindex="-1"></h2>
+          <div class="gcalls" id="g-calls" role="group" aria-label="Your call"></div>
+          <div class="gresult" id="g-result" aria-live="polite"></div>
+        </article>
+        <figure class="pitch scene" id="g-scene">
+          <svg viewBox="0 0 105 68" role="img" aria-label="Illustration"><g class="lines"></g><g class="play"></g></svg>
+          <div class="labels" aria-hidden="true"></div>
+          <span class="tag illus"></span><span class="tag call"></span>
+          <button type="button" class="replay" aria-label="Replay the illustration">↻<span class="rl"> Replay</span></button>
+        </figure>
+      </div>
+      <article class="paper gend" id="g-end" hidden></article>
+    </section>"""
+    return page(title="You're the referee", description="Five situations. You make the call, then see what the Laws of the Game say.",
+                path="/referee/", image="home", current="referee", body=body, script="/assets/referee.js")
 
 
 def not_found():
@@ -456,8 +510,9 @@ def main():
         write(f"laws/{n}/index.html", law_page(n, sections, len(mine), span, scenes.get(str(n), [])))
     write("laws/index.html", laws_index(counts))
     write("how/index.html", how_page())
+    write("referee/index.html", referee_page())
     write("404.html", not_found())
-    print(f"wrote 17 Laws pages, the Laws index, How it answers and 404 ({sum(counts.values())} passages)")
+    print(f"wrote 17 Laws pages, the Laws index, How it answers, the referee game and 404 ({sum(counts.values())} passages)")
     for p in problems:
         print("check:", p)
 

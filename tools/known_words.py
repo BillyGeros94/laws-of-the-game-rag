@@ -10,17 +10,18 @@ Writes src/known_words.txt (Python) and functions/_lib/known_words.js (the site)
 Run it again whenever the index changes, from the repository root, after src/ingest.py:
     python tools/known_words.py wordlist.txt       (one word a line: frequent, correctly spelt words)
 """
-import difflib
 import json
 import re
 import sys
 from pathlib import Path
 
 sys.path.insert(0, "src")
-from lexical import STOPWORDS, stem, words  # noqa: E402
+from lexical import FAN_WORDS, STOPWORDS, closest_word, stem, words  # noqa: E402
 
 ENDING = re.compile(r"(?:ations?|ings?|ed|es|ly|s|e|d)$")   # not "-er": a striker is not a strike
 RUDE = re.compile(r"shit|fuck|cunt|porn|whor|slut|rape|nigg|fag|dick|cock|bitch|penis|vagina")   # kept out of a public file
+# football talk that no word list has, close to other words: a whinger is not a winger
+FOOTBALL = "whinger whingers whingeing worldie worldies shinned mishit strop strops stroppy knock wrist".split()
 MIN_ROOT = 5   # "theme" and "them" share a short root and nothing else
 
 
@@ -52,12 +53,12 @@ def main():
     chunks = json.loads(Path("functions/_data/chunks.json").read_text(encoding="utf-8"))
     crumb = lambda c: " > ".join(p for p in (c["title"], re.sub(r"\s*\|\s*", " - ", c["section"]), c["heading"], c["subheading"]) if p)
     vocabulary = {w for c in chunks for w in words(f"{crumb(c)}\n{c['text']}")}
-    known = set()
-    for word in Path(sys.argv[1]).read_text(encoding="utf-8").split():
-        if len(word) < 5 or word in vocabulary or word in STOPWORDS or RUDE.search(word):
+    known, fan = set(), set(FAN_WORDS)
+    for word in [*Path(sys.argv[1]).read_text(encoding="utf-8").split(), *FOOTBALL]:
+        if len(word) < 5 or word in vocabulary or word in STOPWORDS or word in fan or RUDE.search(word):
             continue
-        match = difflib.get_close_matches(word, vocabulary, n=1, cutoff=0.85)
-        if match and not same_word(word, match[0]):
+        match = closest_word(word, vocabulary)
+        if match and not same_word(word, match):
             known.add(word)
     lines, line = [], ""
     for word in sorted(known):

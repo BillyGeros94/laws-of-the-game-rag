@@ -2,6 +2,8 @@
 import { escapeHtml, renderAnswer, FAMILY_LABEL, cardOf } from "./render.js";
 import { claims, views } from "./highlight.js";
 import { LINES, sceneFor, playScene } from "./pitch.js";
+import { factFor } from "./facts.js";
+import { sharePicture } from "./picture.js";
 import "./chrome.js";
 
 const $ = (s) => document.querySelector(s);
@@ -264,14 +266,17 @@ function holdPlaces() {
   sceneFig.querySelector(".tag.illus").textContent = "The call is drawn here";
   sceneFig.hidden = false;
 }
-function drawPitch(call) {
+// One drawing per answer: what the Laws say about this very question if there is one (facts.js), otherwise the call.
+function drawPitch(call, fact = null) {
   sceneFig.classList.remove("waiting");
-  const scene = sceneFor(call);
+  // the handball drawing shows an arm: for a ball on the shoulder no drawing is better than the wrong one
+  const shoulder = call?.family === "handball" && /shoulder/i.test(out.asked.textContent);
+  const scene = fact ? fact.scene : shoulder ? null : sceneFor(call);
   lastScene = scene;
   sceneFig.hidden = !playScene(sceneFig, scene);
   if (!scene) return;
-  const decision = call.call || "It depends";
-  const card = call.call ? cardOf(call.family, call.call) : null;
+  const decision = fact ? fact.name : call.call || "It depends";
+  const card = !fact && call.call ? cardOf(call.family, call.call) : null;
   sceneFig.querySelector(".tag.illus").textContent = scene.law ? `Illustration · Law ${scene.law}` : "Illustration";
   sceneFig.querySelector(".tag.call").innerHTML =
     `${card ? `<i class="card tiny ${card}" aria-hidden="true"></i>` : ""}${escapeHtml(decision)}`;
@@ -330,7 +335,10 @@ function finish(done) {
   if (done.refused) { out.body.hidden = true; out.meters.hidden = true; }
   else { drawBody({ spans: done.quotes?.spans || [] }); drawMeters(done); }
   drawVerdict(done.call, done.refused);
-  drawPitch(done.refused ? null : done.call);
+  drawPitch(done.refused ? null : done.call, done.refused ? null : factFor(state.sources, state.claims.keys(), out.asked.textContent, done.call));
+  const drawn = !done.refused && done.call && FAMILY_LABEL[done.call.family];
+  state.picture = drawn ? { question: out.asked.textContent, call: done.call, scene: lastScene, name: sceneFig.querySelector(".tag.call").textContent } : null;
+  picBtn.hidden = !drawn; picBtn.textContent = "Share picture";
   noteEl.textContent = done.note || ""; noteEl.hidden = !done.note;
   out.took.textContent = done.cached ? "Saved answer" : `${((performance.now() - state.t0) / 1000).toFixed(1)} s`;
   state.id = done.saved && done.id ? done.id : null;
@@ -342,12 +350,35 @@ function finish(done) {
   out.answer.setAttribute("aria-busy", "false");
 }
 
+/* ---------- the answer as a picture ---------- */
+const picBtn = $("#picture");
+picBtn.addEventListener("click", async () => {
+  const mine = state;
+  if (!mine?.picture) return;
+  const say = (text) => { picBtn.textContent = text; setTimeout(() => { picBtn.textContent = "Share picture"; }, 2400); };
+  picBtn.disabled = true;
+  try {
+    const blob = await sharePicture(mine.picture), file = new File([blob], "the-call.png", { type: "image/png" });
+    if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {   // a phone: straight to its share sheet
+      await navigator.share({ files: [file] });
+      say("Shared");
+    } else {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      say("Picture saved");
+    }
+    window.track?.("picture shared");
+  } catch (e) { if (e?.name !== "AbortError") say("Could not make it"); }
+  finally { picBtn.disabled = false; }
+});
+
 /* ---------- share links ---------- */
 const shareBtn = $("#share");
 shareBtn.addEventListener("click", async () => {
   if (!state?.id) return;
   const url = `${location.origin}/a/${state.id}`;
-  try { await navigator.clipboard.writeText(url); shareBtn.textContent = "Link copied"; }
+  try { await navigator.clipboard.writeText(url); shareBtn.textContent = "Link copied"; window.track?.("share link copied"); }
   catch { shareBtn.textContent = "Copy the address bar"; }
   setTimeout(() => { shareBtn.textContent = "Copy link"; }, 2400);
 });

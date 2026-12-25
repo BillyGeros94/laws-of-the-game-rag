@@ -26,14 +26,15 @@
 <script src="/assets/theme.js"></script>
 <link rel="stylesheet" href="/assets/app.css">
 <script type="module" src="/assets/page.js"></script>
+<script defer src="/assets/track.js" data-to="https://site-analytics.billymatrix7.workers.dev/hit"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
 <div class="wrap">
   <header class="top">
     <a class="brand" href="/" aria-label="Laws of the Game, home"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#15151b"/><path d="M4.7 20.2C4.7 12.6 8.7 7.6 14.3 6L15 8.6C11.9 9.8 10.4 12 10.1 15A5.2 5.2 0 1 1 4.7 20.2ZM16.7 20.2C16.7 12.6 20.7 7.6 26.3 6L27 8.6C23.9 9.8 22.4 12 22.1 15A5.2 5.2 0 1 1 16.7 20.2Z" fill="#ff8ad8"/></svg>LAWS OF THE GAME</a>
-    <nav class="nav" aria-label="Main"><a href="/">Ask</a><a href="/laws/" aria-current="page">The 17 Laws</a><a href="/how/">How it answers</a></nav>
-    <div class="meta"><span class="mono">IFAB 2026/27 · 293 passages</span>
+    <nav class="nav" aria-label="Main"><a href="/">Ask</a><a href="/laws/" aria-current="page">The 17 Laws</a><a href="/referee/">You're the referee</a><a href="/how/">How it answers</a></nav>
+    <div class="meta"><span class="mono">IFAB 2026/27 · 282 passages</span>
       <button class="theme" type="button" aria-label="Theme">
         <svg class="auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>
         <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
@@ -46,18 +47,19 @@
     <section class="lawhead">
       <b class="lawno" aria-hidden="true">10</b>
       <div>
-        <p class="mono">Law 10 · pp. 103–107 · 10 passages</p>
+        <p class="mono">Law 10 · pp. 103–107 · 9 passages</p>
         <h1 class="ptitle">Determining the Outcome of a Match</h1>
         <p class="lede">When a goal is scored, which team wins, and how a tie is settled, including kicks from the penalty mark.</p>
       </div>
     </section>
     <section class="scenes" aria-labelledby="sc-h">
-      <h2 class="mono" id="sc-h">The calls of Law 10, drawn · tap one to replay it</h2>
+      <h2 class="mono" id="sc-h">Law 10, drawn · tap one to replay it</h2>
       <div class="scenegrid">
-<div class="sfig"><figure class="pitch scene mini" data-family="goal" data-call="Goal"><svg viewBox="0 0 105 68" role="img" aria-label="Illustration"><g class="lines"></g><g class="play"></g></svg><div class="labels" aria-hidden="true"></div><span class="tag call"></span><button type="button" class="replay" aria-label="Replay the illustration">↻<span class="rl"> Replay</span></button></figure><p class="cap"><b>Goal</b></p></div>
-<div class="sfig"><figure class="pitch scene mini" data-family="goal" data-call="No goal"><svg viewBox="0 0 105 68" role="img" aria-label="Illustration"><g class="lines"></g><g class="play"></g></svg><div class="labels" aria-hidden="true"></div><span class="tag call"></span><button type="button" class="replay" aria-label="Replay the illustration">↻<span class="rl"> Replay</span></button></figure><p class="cap"><b>No goal</b></p></div>
+<div class="sfig"><figure class="pitch scene mini" data-family="goal" data-call="Goal"><svg viewBox="0 0 105 68" role="img" aria-label="Illustration"><g class="lines"></g><g class="play"></g></svg><div class="labels" aria-hidden="true"></div><span class="tag call"></span><button type="button" class="replay" aria-label="Replay the illustration">↻<span class="rl"> Replay</span></button></figure><p class="cap"><b>Goal</b><span class="mono">Goal or no goal</span></p></div>
+<div class="sfig"><figure class="pitch scene mini" data-family="goal" data-call="No goal"><svg viewBox="0 0 105 68" role="img" aria-label="Illustration"><g class="lines"></g><g class="play"></g></svg><div class="labels" aria-hidden="true"></div><span class="tag call"></span><button type="button" class="replay" aria-label="Replay the illustration">↻<span class="rl"> Replay</span></button></figure><p class="cap"><b>No goal</b><span class="mono">Goal or no goal</span></p></div>
+<div class="sfig"><figure class="pitch scene mini" data-family="fact" data-call="Straight into the goal"><svg viewBox="0 0 105 68" role="img" aria-label="Illustration"><g class="lines"></g><g class="play"></g></svg><div class="labels" aria-hidden="true"></div><span class="tag call"></span><button type="button" class="replay" aria-label="Replay the illustration">↻<span class="rl"> Replay</span></button></figure><p class="cap"><b>Straight into the goal</b><span class="mono">The Law</span></p></div>
       </div>
-      <p class="mono illus-note">Illustrations: one typical case of each call, not every case.</p>
+      <p class="mono illus-note">Illustrations: typical cases, not every case.</p>
     </section>
     <div class="lawbody">
       <aside class="lawside">
@@ -88,8 +90,9 @@
 <ul>
 <li>away goals rule</li>
 <li>two equal periods of extra time not exceeding 15 minutes each</li>
-<li>penalties (penalty shoot-out) A combination of the above procedures may be used.</li>
+<li>penalties (penalty shoot-out)</li>
 </ul>
+<p>A combination of the above procedures may be used.</p>
 </section>
 <section id="s-3">
 <h2>3. Penalties (penalty shoot-out)<span class="mono">pp. 103–107</span></h2>
@@ -117,12 +120,17 @@
 <li>The goalkeeper of the kicker must remain on the field of play, outside the penalty area, on the goal line where it meets the penalty area boundary line</li>
 <li>An eligible player may change places with the goalkeeper</li>
 <li>The kick is completed when the ball stops moving, goes out of play or the referee stops play for any offence; the kicker may not deliberately play the ball a second time</li>
-<li>If the kicker accidentally kicks the ball with both feet simultaneously or the ball touches their non-kicking foot or leg immediately after the kick:</li>
+<li>If the kicker accidentally kicks the ball with both feet simultaneously or the ball touches their non-kicking foot or leg immediately after the kick:
+<ul>
 <li>if the ball enters the goal from the kick, the kick is retaken</li>
 <li>if the ball does not enter the goal from the kick, the kick is recorded as missed</li>
+</ul></li>
 <li>The referee keeps a record of the kicks</li>
 <li>If the goalkeeper commits an offence and, as a result, the kick is retaken, the goalkeeper is warned for the first offence and cautioned for any subsequent offence(s)</li>
-<li>If the kicker is penalised for an offence committed after the referee has signalled for the kick to be taken, that kick is recorded as missed and the kicker is cautioned Subject to the conditions explained below, both teams take five kicks</li>
+<li>If the kicker is penalised for an offence committed after the referee has signalled for the kick to be taken, that kick is recorded as missed and the kicker is cautioned</li>
+</ul>
+<p>Subject to the conditions explained below, both teams take five kicks</p>
+<ul>
 <li>The kicks are taken alternately by the teams</li>
 <li>Each kick is taken by a different player, and all eligible players must take a kick before any player can take a second kick</li>
 <li>If, before both teams have taken five kicks, one has scored more goals than the other could score, even if it were to complete its five kicks, no more kicks are taken</li>
@@ -145,6 +153,7 @@
 
   <footer>
     <p>Answers come only from the IFAB Laws of the Game 2026/27, IFAB circulars 32 to 34 and two IFAB trial documents. Not an official IFAB service; check the Laws for any match decision.</p>
+    <p>Questions and answers are saved for up to 180 days, so they can be shared and the app can improve. Please leave out personal details. Visits are counted without cookies.</p>
     <a class="mono" href="https://github.com/BillyGeros94/laws-of-the-game-rag">Source on GitHub</a>
   </footer>
 </div>

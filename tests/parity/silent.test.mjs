@@ -29,7 +29,7 @@ async function ask({ put = async () => {}, ...models } = {}) {
   Object.assign(groq, { grade: null, answer: null, call: null }, models);
   const puts = [], log = [];
   const env = { GROQ_API_KEY: "x", TURNSTILE_SECRET: "x", AI: { run: async () => ({ data: [vector] }) },
-    ANSWERS: { get: async () => null, put: async (...a) => { log.push("put"); await put(...a); puts.push(a); } } };
+    ANSWERS: { get: async () => null, put: async (...a) => { if (a[0].startsWith("day:")) return; log.push("put"); await put(...a); puts.push(a); } } };
   const request = new Request("https://x/api/ask", { method: "POST",
     headers: { "content-type": "application/json", "cf-connecting-ip": `10.0.0.${++visitor}` },
     body: JSON.stringify({ question: "The goalkeeper comes off the line early and saves the penalty. What happens?", token: "t" }) });

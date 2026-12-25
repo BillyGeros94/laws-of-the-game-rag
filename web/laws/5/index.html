@@ -26,14 +26,15 @@
 <script src="/assets/theme.js"></script>
 <link rel="stylesheet" href="/assets/app.css">
 <script type="module" src="/assets/page.js"></script>
+<script defer src="/assets/track.js" data-to="https://site-analytics.billymatrix7.workers.dev/hit"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
 <div class="wrap">
   <header class="top">
     <a class="brand" href="/" aria-label="Laws of the Game, home"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#15151b"/><path d="M4.7 20.2C4.7 12.6 8.7 7.6 14.3 6L15 8.6C11.9 9.8 10.4 12 10.1 15A5.2 5.2 0 1 1 4.7 20.2ZM16.7 20.2C16.7 12.6 20.7 7.6 26.3 6L27 8.6C23.9 9.8 22.4 12 22.1 15A5.2 5.2 0 1 1 16.7 20.2Z" fill="#ff8ad8"/></svg>LAWS OF THE GAME</a>
-    <nav class="nav" aria-label="Main"><a href="/">Ask</a><a href="/laws/" aria-current="page">The 17 Laws</a><a href="/how/">How it answers</a></nav>
-    <div class="meta"><span class="mono">IFAB 2026/27 · 293 passages</span>
+    <nav class="nav" aria-label="Main"><a href="/">Ask</a><a href="/laws/" aria-current="page">The 17 Laws</a><a href="/referee/">You're the referee</a><a href="/how/">How it answers</a></nav>
+    <div class="meta"><span class="mono">IFAB 2026/27 · 282 passages</span>
       <button class="theme" type="button" aria-label="Theme">
         <svg class="auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>
         <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
@@ -52,11 +53,11 @@
       </div>
     </section>
     <section class="scenes" aria-labelledby="sc-h">
-      <h2 class="mono" id="sc-h">The calls of Law 5, drawn · tap one to replay it</h2>
+      <h2 class="mono" id="sc-h">Law 5, drawn · tap one to replay it</h2>
       <div class="scenegrid">
 <div class="sfig"><figure class="pitch scene mini" data-family="fouls" data-call="Advantage"><svg viewBox="0 0 105 68" role="img" aria-label="Illustration"><g class="lines"></g><g class="play"></g></svg><div class="labels" aria-hidden="true"></div><span class="tag call"></span><button type="button" class="replay" aria-label="Replay the illustration">↻<span class="rl"> Replay</span></button></figure><p class="cap"><b>Advantage</b></p></div>
       </div>
-      <p class="mono illus-note">Illustrations: one typical case of each call, not every case.</p>
+      <p class="mono illus-note">Illustrations: typical cases, not every case.</p>
     </section>
     <div class="lawbody">
       <aside class="lawside">
@@ -124,13 +125,15 @@
 <h3>Injuries</h3>
 <ul>
 <li>allows play to continue until the ball is out of play if a player is only slightly injured</li>
-<li>stops play only if a player is seriously injured and ensures that the player is removed from the field of play. An injured player may not be treated on the field of play and, where an injury results in play being stopped or the restart of play being delayed, the injured player must leave the field of play and may only re-enter one minute after play has restarted; * if the ball is in play, re-entry must be from the touchline but if the ball is out of play, it may be from any boundary line. The only exceptions to the requirement to leave the field of play for and/or after treatment are when:</li>
+<li>stops play only if a player is seriously injured and ensures that the player is removed from the field of play. An injured player may not be treated on the field of play and, where an injury results in play being stopped or the restart of play being delayed, the injured player must leave the field of play and may only re-enter one minute after play has restarted; * if the ball is in play, re-entry must be from the touchline but if the ball is out of play, it may be from any boundary line. The only exceptions to the requirement to leave the field of play for and/or after treatment are when:
+<ul>
 <li>a goalkeeper is injured</li>
 <li>a goalkeeper and an outfield player have collided and need attention</li>
 <li>players from the same team have collided and need attention</li>
 <li>a severe injury has occurred</li>
 <li>a player is injured as the result of a physical offence for which the opponent is cautioned or sent off (e.g. reckless or serious foul challenge)</li>
 <li>a penalty kick has been awarded and the injured player will be the kicker</li>
+</ul></li>
 <li>ensures that any player bleeding leaves the field of play. The player may only re-enter on receiving a signal from the referee, who must be satisfied that the bleeding has stopped and there is no blood on the equipment</li>
 <li>if the referee has authorised the doctors and/or stretcher bearers to enter the field of play, the player must leave on a stretcher or on foot. A player who does not comply must be cautioned for unsporting behaviour</li>
 <li>if the referee has decided to caution or send off a player who is injured and has to leave the field of play for treatment, the card must be shown before the player leaves</li>
@@ -139,11 +142,13 @@
 <p class="fn">*See ‘Off-field treatment and assessment protocol’ under ‘Notes and modifications’ .</p>
 <h3>Outside interference</h3>
 <ul>
-<li>stops, suspends or abandons the match for any offences or because of outside interference e.g. if:</li>
+<li>stops, suspends or abandons the match for any offences or because of outside interference e.g. if:
+<ul>
 <li>the floodlights are inadequate</li>
 <li>an object thrown by a spectator hits a match official, a player or team official, the referee may allow the match to continue, or stop, suspend or abandon it depending on the severity of the incident</li>
 <li>a spectator blows a whistle which interferes with play – play is stopped and restarted with a dropped ball</li>
 <li>an extra ball, other object or animal enters the field of play during the match, the referee must:</li>
+</ul></li>
 </ul>
 <p>– stop play (and restart with a dropped ball) only if it interferes with play – unless the ball is going into the goal and the interference does not prevent a defending player playing the ball; the goal is awarded if the ball enters the goal (even if contact was made with the ball) unless the interference was by the attacking team</p>
 <p>– allow play to continue if it does not interfere with play and have it removed at the earliest possible opportunity</p>
@@ -197,21 +202,24 @@
 <ul>
 <li>any kind of injury suffered by a player, official or spectator</li>
 <li>any damage to property of any kind</li>
-<li>any other loss suffered by any individual, club, company, association or other body, which is due or which may be due to any decision taken under the terms of the Laws of the Game or in respect of the normal procedures required to hold, play and control a match Such decisions may include a decision:</li>
+<li>any other loss suffered by any individual, club, company, association or other body, which is due or which may be due to any decision taken under the terms of the Laws of the Game or in respect of the normal procedures required to hold, play and control a match</li>
+</ul>
+<p>Such decisions may include a decision:</p>
+<ul>
 <li>that the condition of the field of play or its surrounds or that the weather conditions are such as to allow or not to allow a match to take place</li>
 <li>to abandon a match for whatever reason</li>
-</ul>
-<p>A referee or other match official is not held liable for:</p>
-<ul>
 <li>as to the suitability of the field equipment and ball used during a match</li>
 <li>to stop or not to stop a match due to spectator interference or any problem in spectator areas Five-second countdownReview: ‘TV signal’</li>
+</ul>
+<p>Such decisions may include a decision:</p>
+<ul>
 <li>Check – finger to ear, other hand/arm extended Review – TV Signal</li>
 <li>Check – finger to ear, other hand/arm extended Review – TV Signal</li>
 <li>to stop or not to stop play to allow an injured player to be removed from the field of play for treatment</li>
-</ul>
-<p>A referee or other match official is not held liable for:</p>
-<ul>
 <li>to require an injured player to be removed from the field of play for treatment</li>
+</ul>
+<p>Such decisions may include a decision:</p>
+<ul>
 <li>to allow or not to allow a player to wear certain clothing or equipment</li>
 <li>where the referee has the authority, to allow or not to allow any persons (including team or stadium officials, security officers, photographers or other media representatives) to be present in the vicinity of the field of play</li>
 <li>any other decision taken in accordance with the Laws of the Game or in conformity with their duties under the terms of FIFA, confederation, national football association or competition rules or regulations under which the match is played</li>
@@ -224,6 +232,7 @@
 
   <footer>
     <p>Answers come only from the IFAB Laws of the Game 2026/27, IFAB circulars 32 to 34 and two IFAB trial documents. Not an official IFAB service; check the Laws for any match decision.</p>
+    <p>Questions and answers are saved for up to 180 days, so they can be shared and the app can improve. Please leave out personal details. Visits are counted without cookies.</p>
     <a class="mono" href="https://github.com/BillyGeros94/laws-of-the-game-rag">Source on GitHub</a>
   </footer>
 </div>

@@ -109,7 +109,7 @@ def parse_scores(content, count):
     return {position: scores.get(position, 0) for position in range(count)}
 
 
-def grade(question, passages):
+def grade(question, passages, effort="low"):
     """Scores for passages, a list of (location line, text). Returns {position: score}, or
     None when the call fails or the reply is unusable; the caller then falls back."""
     from generate import get_client   # here, not at the top: generate imports retrieve
@@ -117,7 +117,7 @@ def grade(question, passages):
         model=GRADE_MODEL,
         temperature=0,
         max_completion_tokens=2000,   # gpt-oss counts its reasoning here
-        extra_body={"reasoning_effort": "low"},
+        extra_body={"reasoning_effort": effort},
         messages=[{"role": "system", "content": GRADE_PROMPT},
                   {"role": "user", "content": f"Question: {question}\n\nPassages:\n\n"
                                               f"{format_passages(passages, question)}"}],

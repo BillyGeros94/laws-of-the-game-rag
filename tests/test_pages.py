@@ -39,8 +39,8 @@ def test_every_sentence_of_the_law_is_on_its_page(n):
         for cut in (c["heading"], c["subheading"]):  # headings are shown as headings
             if cut:
                 text = text.replace(cut, "\n")
-        for piece in re.split(r"\n|(?<=[.:;])\s+(?=[A-Z‘*•])", text):
-            piece = re.sub(r"\s+", " ", piece.lstrip("•* ")).strip()
+        for piece in re.split(r"\n|(?<=[.:;])\s+(?=[A-Z‘*•◦])", text):
+            piece = re.sub(r"\s+", " ", piece.lstrip("•◦* ")).strip()
             title = re.sub(r"^Law \d+\s*\|\s*", "", c["section"]).strip()
             if piece.endswith(" " + title):         # the running head glued to a sentence
                 piece = piece[: -len(title) - 1]
@@ -107,3 +107,9 @@ def test_scenes_list_matches_the_pages():
     for n in range(1, 18):
         s = (WEB / "laws" / str(n) / "index.html").read_text(encoding="utf-8")
         assert s.count('class="pitch scene mini"') == len(scenes.get(str(n), []))
+
+
+def test_every_page_gives_the_right_number_of_passages():
+    for p in PAGES:
+        for found in re.findall(r"(\d+) passages", p.read_text(encoding="utf-8")):
+            assert int(found) == len(CHUNKS) or "laws" in p.parts, (p, found)

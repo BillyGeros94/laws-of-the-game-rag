@@ -3,6 +3,7 @@
 //     node tools/list_scenes.mjs
 import { writeFileSync } from "node:fs";
 import { scenesForLaw } from "../web/assets/pitch.js";
+import { factsForLaw } from "../web/assets/facts.js";
 import { FAMILY_LABEL } from "../web/assets/render.js";
 
 const out = {};
@@ -10,6 +11,7 @@ for (let n = 1; n <= 17; n++) {
   const list = scenesForLaw(n).map(({ family, call }) => ({
     family, call, label: (FAMILY_LABEL[family] || family).replace(/\s*·\s*Law \d+$/, ""),
   }));
+  list.push(...factsForLaw(n).map((name) => ({ family: "fact", call: name, label: "The Law" })));
   if (list.length) out[n] = list;
 }
 writeFileSync(new URL("./scenes.json", import.meta.url), JSON.stringify(out, null, 1) + "\n");

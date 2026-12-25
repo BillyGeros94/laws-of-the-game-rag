@@ -44,9 +44,9 @@ async function post(env, body, fetcher = fetch) {
 
 // Grades for the passages ([location, text] pairs), or null when grading fails: the caller
 // then falls back to the search order, as src/grade.py does.
-export async function grade(env, question, passages) {
+export async function grade(env, question, passages, effort = "low") {
   const request = {
-    model: MODELS.GRADE, temperature: 0, max_completion_tokens: 2000, reasoning_effort: "low",
+    model: MODELS.GRADE, temperature: 0, max_completion_tokens: 2000, reasoning_effort: effort,
     messages: gradeMessages(question, passages),
   };
   let usage = 0;

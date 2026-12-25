@@ -17,31 +17,31 @@ export const LINES = `
 // "keyoff" a player in an offside position who stays out of it (accent ring, dashed)
 const R = 1.7;
 let K = 1;   // size of players, ball and markers: a close-up family sets it smaller (sceneFor)
-function player(x, y, kind, delay = 0, from = -5, fromY = 0) {
+export function player(x, y, kind, delay = 0, from = -5, fromY = 0) {
   const cls = { att: "pl att", def: "pl def", key: "pl key", keyoff: "pl keyoff" }[kind];
   return `<circle class="${cls} in" cx="${x}" cy="${y}" r="${R * K}" style="--d:${delay}s;--sx:${from}px;--sy:${fromY}px"/>`;
 }
 // the referee: a small grey diamond
-function referee(x, y, delay, fromX = 0, fromY = 3) {
+export function referee(x, y, delay, fromX = 0, fromY = 3) {
   const h = 1.2 * K;
   return `<g class="in" style="--d:${delay}s;--sx:${fromX}px;--sy:${fromY}px"><rect class="ref" x="${x - h}" y="${y - h}" width="${2 * h}" height="${2 * h}" transform="rotate(45 ${x} ${y})"/></g>`;
 }
 // where the foul happened: a dot and a ring that pops
-function contact(x, y, delay, r = 2.8) {
+export function contact(x, y, delay, r = 2.8) {
   return `<circle class="hit" cx="${x}" cy="${y}" r="${r * K}" style="--d:${delay}s"/><circle class="hitdot" cx="${x}" cy="${y}" r="${.7 * K}" style="--d:${delay}s"/>`;
 }
 // a card held up: "y", "r" or "none" (dashed, empty); it rises from below and tilts
-function card(x, y, kind, delay) {
+export function card(x, y, kind, delay) {
   const cls = { y: "pcard y", r: "pcard r", none: "pcard none" }[kind];
   return `<rect class="${cls}" x="${x - 2.1}" y="${y - 2.9}" width="4.2" height="5.8" rx=".55" style="--d:${delay}s"/>`;
 }
-function ball(from, to, delay) {
+export function ball(from, to, delay) {
   const [fx, fy] = [from[0] - to[0], from[1] - to[1]];
   return `<path class="pass" d="M${from[0]} ${from[1]}L${to[0]} ${to[1]}" pathLength="1" style="--d:${delay}s"/>
     <circle class="ball" cx="${to[0]}" cy="${to[1]}" r="${.95 * K}" style="--d:${delay}s;--fx:${fx}px;--fy:${fy}px"/>`;
 }
 // an arrow for where play goes next: the shaft draws, then the head appears
-function arrow(from, to, delay, cls = "") {
+export function arrow(from, to, delay, cls = "") {
   const a = Math.atan2(to[1] - from[1], to[0] - from[0]) * 180 / Math.PI;
   return `<path class="arrow ${cls}" d="M${from[0]} ${from[1]}L${to[0]} ${to[1]}" pathLength="1" style="--d:${delay}s"/>
     <path class="ahead ${cls}" d="M0 ${-1.3 * K}L${2.6 * K} 0L0 ${1.3 * K}z" transform="translate(${to[0]} ${to[1]}) rotate(${a})" style="--d:${delay + .55}s"/>`;
@@ -53,7 +53,7 @@ function ring(x, y, delay) {
 function vline(x, delay, cls = "oline") {
   return `<path class="${cls}" d="M${x} 1.5V66.5" style="--d:${delay}s"/>`;
 }
-const label = (x, y, text, delay, cls = "") => ({ x, y, text, delay, cls });
+export const label = (x, y, text, delay, cls = "") => ({ x, y, text, delay, cls });
 
 /* ---------- offside (Law 11) ---------- */
 // Second-last defender on x = 80; the goalkeeper is the last. The passer plays the ball at the moment shown.
@@ -161,8 +161,8 @@ const FOULS = {
     svg: offence() + ring(...SPOT, 1.1) + player(71, 36, "def", 1.2, 4) + player(72, 26, "def", 1.25, 4)
       + ball([58, 34], [SPOT[0] - 1.6, SPOT[1] + .6], 1.3) + player(66, 47, "att", .3)
       + arrow([SPOT[0], SPOT[1] + 1.2], [65.6, 44.8], 2.1),
-    law: 13, labels: [spotLabel, label(SPOT[0], SPOT[1] + 15, "Opponents 9.15 m away", 1.5, "below"),
-      label(66, 50, "Another player must touch it", 2.6, "key below")],
+    law: 13, labels: [spotLabel, label(SPOT[0], SPOT[1] + 10.4, "Opponents 9.15 m away", 1.5, "below"),
+      label(66, 49.4, "Another player must touch it", 2.6, "key below")],
     says: "An indirect free kick from the spot of the offence: a goal counts only if another player touches the ball first.",
   }),
   "No foul, play on": () => ({
@@ -189,7 +189,7 @@ const FOULS_SHARED = () => ({
 // The penalty area lights; the offence is inside or outside its line. At the kick: the taker, the
 // goalkeeper on the line, and for a retake the player who came into the area too early.
 const MARK = [93, 34];
-function box(delay, lit = true) {
+export function box(delay, lit = true) {
   return `<rect class="box${lit ? " lit" : ""}" x="87.5" y="13.85" width="16.5" height="40.3" style="--d:${delay}s"/>`;
 }
 function around(delay = 0) {
@@ -296,8 +296,8 @@ function denied(at, from, delay = 1.6) {   // the defender (the player the call 
 const RUN_OUT = [78, 30], RUN_IN = [89, 24];
 const DOGSO = {
   Red: () => ({
-    svg: run(RUN_OUT) + denied(RUN_OUT, [74, 33.6]) + card(72, 23, "r", 2.2),
-    labels: [label(92, 34.4, "Clear run at goal", 1.3, "below"), label(72, 19.4, "Red: denied an obvious chance", 2.5, "key")],
+    svg: run(RUN_OUT) + denied(RUN_OUT, [74, 33.6]) + card(72, 25.4, "r", 2.2),
+    labels: [label(92, 34.4, "Clear run at goal", 1.3, "below"), label(72, 21.8, "Denied a clear chance", 2.5, "key")],
     says: "An attacker has a clear run at goal with only the keeper to beat; a defender's offence stops it: sent off.",
   }),
   Yellow: () => ({
@@ -309,14 +309,14 @@ const DOGSO = {
     says: "Inside the penalty area, the defender denies the chance while genuinely trying to play the ball: a penalty kick and a caution.",
   }),
   "No card": () => ({
-    svg: run(RUN_OUT) + denied(RUN_OUT, [74, 33.6]) + card(72, 23, "none", 2.2),
-    labels: [label(92, 34.4, "The chance", 1.3, "below"), label(72, 19.4, "No card", 2.5)],
+    svg: run(RUN_OUT) + denied(RUN_OUT, [74, 33.6]) + card(72, 25.4, "none", 2.2),
+    labels: [label(92, 34.4, "The chance", 1.3, "below"), label(72, 21.8, "No card", 2.5)],
     says: "A goal-scoring chance is stopped, but no card is shown.",
   }),
 };
 const DOGSO_SHARED = () => ({
-  svg: run(RUN_OUT) + denied(RUN_OUT, [74, 33.6]) + card(72, 23, "none", 2.2),
-  labels: [label(92, 34.4, "Clear run at goal", 1.3, "below"), label(72, 19.4, "Which card depends", 2.5)],
+  svg: run(RUN_OUT) + denied(RUN_OUT, [74, 33.6]) + card(72, 25.4, "none", 2.2),
+  labels: [label(92, 34.4, "Clear run at goal", 1.3, "below"), label(72, 21.8, "Which card depends", 2.5)],
   says: "A goal-scoring chance is denied: which card depends on where and how.",
 });
 
@@ -347,17 +347,17 @@ const GOAL_SHARED = () => ({
 
 /* ---------- restarts (Law 8, 15, 16, 17) ---------- */
 // Where play restarts, and the distance opponents must keep. A retake can follow any restart, so it stays neutral.
-function keep(x, y, r, delay) {   // the distance kept, drawn as a dashed accent circle
+export function keep(x, y, r, delay) {   // the distance kept, drawn as a dashed accent circle
   return `<circle class="keep" cx="${x}" cy="${y}" r="${r}" style="--d:${delay}s"/>`;
 }
-const placed = (x, y, delay) => `<circle class="ball" cx="${x}" cy="${y}" r="${.95 * K}" style="--d:${delay}s;--fx:0px;--fy:-4px"/>`;
+export const placed = (x, y, delay) => `<circle class="ball" cx="${x}" cy="${y}" r="${.95 * K}" style="--d:${delay}s;--fx:0px;--fy:-4px"/>`;
 const RESTART = {
   "Kick-off": () => ({
     law: 8, view: [26.25, 17, 52.5, 34],
     svg: player(51, 36.5, "att", .1) + player(40, 22, "att", .15) + player(35, 47, "att", .15) + player(45, 31, "att", .2)
       + player(67, 21, "def", .15, 5) + player(70, 45, "def", .15, 5) + player(63.4, 31, "def", .2, 5)
       + keep(52.5, 34, 9.15, .7) + placed(52.5, 34, .4),
-    labels: [label(52.5, 42.3, "Opponents 9.15 m away, own half", 1.2, "key below")],
+    labels: [label(52.5, 40.4, "Opponents 9.15 m away, own half", 1.2, "key below")],
     says: "A kick-off from the centre mark: opponents stay in their own half, at least 9.15 m from the ball.",
   }),
   "Dropped ball": () => ({
@@ -464,6 +464,13 @@ export function sceneFor(call) {
   try { return { law: fam.law, view: fam.view, ...make() }; } finally { K = 1; }
 }
 
+// A scene made outside the registry (facts.js), with its shapes sized for its own zoom.
+export function sized(make) {
+  const { view, size } = make();
+  K = size === "auto" && view ? Math.min(1, 1.25 / (105 / view[2])) : 1;
+  try { return make(); } finally { K = 1; }
+}
+
 // Every drawn call whose scene belongs to Law n, in the registry's order (for the Laws pages).
 export function scenesForLaw(n) {
   const out = [];
@@ -480,11 +487,12 @@ export function scenesForLaw(n) {
 export function playScene(figure, scene) {
   const play = figure.querySelector("g.play"), layer = figure.querySelector(".labels");
   const svg = figure.querySelector("svg");
-  if (!scene) { play.innerHTML = ""; layer.innerHTML = ""; svg.setAttribute("viewBox", "0 0 105 68"); figure.style.setProperty("--z", "1"); return false; }
+  if (!scene) { play.innerHTML = ""; layer.innerHTML = ""; svg.setAttribute("viewBox", "0 0 105 68"); figure.classList.remove("plain"); figure.style.setProperty("--z", "1"); return false; }
   // a scene may zoom in on part of the pitch (same 105:68 shape); labels are placed in that view
   const [vx, vy, vw, vh] = scene.view || [0, 0, 105, 68];
   svg.setAttribute("viewBox", `${vx} ${vy} ${vw} ${vh}`);
   figure.style.setProperty("--z", String(105 / vw));   // pitch lines stay the same thickness when zoomed
+  figure.classList.toggle("plain", Boolean(scene.plain));   // a scene that is not on the pitch hides its lines
   play.innerHTML = scene.svg;
   // near the right edge a label hangs left of its point, near the left edge right of it, so it stays on the pitch
   const side = (f) => (f > .67 ? " end" : f < .33 ? " start" : "");

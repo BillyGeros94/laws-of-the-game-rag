@@ -26,14 +26,15 @@
 <script src="/assets/theme.js"></script>
 <link rel="stylesheet" href="/assets/app.css">
 <script type="module" src="/assets/page.js"></script>
+<script defer src="/assets/track.js" data-to="https://site-analytics.billymatrix7.workers.dev/hit"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
 <div class="wrap">
   <header class="top">
     <a class="brand" href="/" aria-label="Laws of the Game, home"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#15151b"/><path d="M4.7 20.2C4.7 12.6 8.7 7.6 14.3 6L15 8.6C11.9 9.8 10.4 12 10.1 15A5.2 5.2 0 1 1 4.7 20.2ZM16.7 20.2C16.7 12.6 20.7 7.6 26.3 6L27 8.6C23.9 9.8 22.4 12 22.1 15A5.2 5.2 0 1 1 16.7 20.2Z" fill="#ff8ad8"/></svg>LAWS OF THE GAME</a>
-    <nav class="nav" aria-label="Main"><a href="/">Ask</a><a href="/laws/">The 17 Laws</a><a href="/how/" aria-current="page">How it answers</a></nav>
-    <div class="meta"><span class="mono">IFAB 2026/27 · 293 passages</span>
+    <nav class="nav" aria-label="Main"><a href="/">Ask</a><a href="/laws/">The 17 Laws</a><a href="/referee/">You're the referee</a><a href="/how/" aria-current="page">How it answers</a></nav>
+    <div class="meta"><span class="mono">IFAB 2026/27 · 282 passages</span>
       <button class="theme" type="button" aria-label="Theme">
         <svg class="auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>
         <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
@@ -50,9 +51,9 @@
 
     <ol class="howsteps">
       <li><span class="mono">01 · Search</span><h2>Find the passages</h2>
-        <p>Your question is compared with 293 passages from the Laws of the Game 2026/27, three IFAB circulars and two trial protocols, both by meaning and by exact words. The sixteen closest go on. A question nowhere near anything in the Laws is refused here.</p></li>
+        <p>Your question is compared with 282 passages from the Laws of the Game 2026/27, three IFAB circulars and two trial protocols, both by meaning and by exact words. The sixteen closest go on. A question nowhere near anything in the Laws is refused here.</p></li>
       <li><span class="mono">02 · Grade</span><h2>Keep the ones that answer</h2>
-        <p>A language model reads those sixteen and scores how well each one answers the question. Only passages that state the rule go on, at most six, so a simple question gets one or two and a question that needs two rules can get both.</p></li>
+        <p>A language model reads those sixteen and scores how well each one answers the question. The passages that state the rule go on, together with the three best search results, at most six in all.</p></li>
       <li><span class="mono">03 · Answer</span><h2>Write from them alone</h2>
         <p>A larger model writes the answer from those passages and nothing else, citing each one by number. If they don't answer the question, it must say <q>The provided documents do not contain this.</q></p></li>
       <li><span class="mono">04 · Check</span><h2>Prove every line</h2>
@@ -62,12 +63,12 @@
     <section class="howsec" aria-labelledby="t-h">
       <h2 class="mono" id="t-h">The tests</h2>
       <div class="stats">
-<div><b>21 of 27</b><span>questions the system had never seen were handled correctly (78%)</span></div>
-<div><b>17 of 23</b><span>match situations were given the right call</span></div>
-<div><b>4 of 4</b><span>questions the Laws can&#x27;t answer were refused, not guessed</span></div>
-<div><b>1 of 23</b><span>match situations was shown a wrong call</span></div>
+<div><b>71 of 87</b><span>questions answered correctly the first time the system saw them (82%)</span></div>
+<div><b>74 of 87</b><span>answered correctly after the improvements, on the same questions (85%)</span></div>
+<div><b>5 of 5</b><span>questions the Laws can&#x27;t answer were refused, not guessed</span></div>
+<div><b>7 of 87</b><span>were given a wrong ruling after the improvements</span></div>
       </div>
-      <p class="small">Measured in December 2026 on 27 questions kept apart while the system was built, each with its expected call and the words of the Law behind it. Of the six misses, three were given no call, two were given one outcome where it depends, and one was given a wrong call. It is a small set, so read the numbers with care. The system has been improved since; the next test uses new questions.</p>
+      <p class="small">Measured in December 2026 on 87 questions written after the system was built, each with its expected ruling and the words of the Law behind it. A partly correct answer counts as half. The first test showed what to improve, so the second score is on questions that guided the work. It declines far fewer questions than before, and gives two more wrong rulings: seven, up from five.</p>
     </section>
 
     <section class="howsec" aria-labelledby="c-h">
@@ -97,6 +98,7 @@
 
   <footer>
     <p>Answers come only from the IFAB Laws of the Game 2026/27, IFAB circulars 32 to 34 and two IFAB trial documents. Not an official IFAB service; check the Laws for any match decision.</p>
+    <p>Questions and answers are saved for up to 180 days, so they can be shared and the app can improve. Please leave out personal details. Visits are counted without cookies.</p>
     <a class="mono" href="https://github.com/BillyGeros94/laws-of-the-game-rag">Source on GitHub</a>
   </footer>
 </div>

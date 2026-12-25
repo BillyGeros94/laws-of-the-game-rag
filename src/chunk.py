@@ -15,6 +15,8 @@ import re
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from clean import LIGATURES
+
 IN = Path("data/processed/pages_clean.jsonl")
 OUT = Path("data/processed/chunks.jsonl")
 
@@ -28,6 +30,12 @@ CONTEXT_CHARS = 2500   # how much of the surrounding sub-section the model is gi
 # A numbered heading such as "4. Disciplinary action" (Laws book only).
 HEADING = re.compile(r"^\d{1,2}\. [A-Z]")
 BULLET = "•"
+NESTED = "◦"           # a list item inside another one ("• the kicker offends:" / "◦ if the ball enters the goal ...")
+
+# Where a line starts on the page, in points, in the Laws book: the lines that continue a list item are
+# indented 8 to 9.5 from its bullet; a new paragraph, heading or outer line is not.
+HANGING = 7.5
+STEP_IN = 8            # a bullet this far in from the page's margin belongs to the item above it
 
 # Unnumbered sub-headings ("Cautions for unsporting behaviour") are found by their shape.
 # Parts of the book where short lines are not sub-headings: front matter, logos, and the
@@ -106,6 +114,54 @@ def is_subheading(line, prev, nxt, section, doc_type):
     return True
 
 
+def squash(text):
+    """Letters and digits only: how a cleaned line is matched with its line on the page."""
+    return re.sub(r"[^a-z0-9]", "", text.lower().translate(LIGATURES))
+
+
+def read_layout(page, lines, table=False):
+    """For each cleaned line of a Laws page: {"new": starts a paragraph or heading right after a list
+    item, "nested": a list item inside another, "row": starts a row of a table, "cell": starts a cell}.
+
+    table: the previous page ended inside a table. Returns (marks, whether this page ends in one).
+
+    Lines the page's layout does not hold (or other documents) get no marks and are read as before."""
+    marks = [{} for _ in lines]
+    layout = [(squash(t), x, font) for t, x, font in page.get("layout") or [] if x is not None]
+    if page["doc_type"] != "laws" or not layout:
+        return marks, False
+    body = [x for _, x, font in layout if font.startswith("Cambria") and x > 30]
+    margin = min(body) if body else 0
+    at, bullet, last_x, last_len = 0, None, 0, 0
+    for mark, line in zip(marks, lines):
+        key = squash(line)
+        found = next((k for k in range(at, len(layout)) if layout[k][0] == key), None)
+        if found is None:
+            continue
+        at = found + 1
+        _, x, font = layout[found]
+        text = line.strip()
+        if HEADING.match(text):
+            table = text.lower().endswith("table")
+        if table and not HEADING.match(text):
+            left = font.endswith("Bold") and x < 100
+            # a new row: back from another column, or below a line that held a whole row by itself
+            mark["row"] = last_x == 0 or left and (last_x - x > 50 or last_len > 45)
+            mark["cell"] = x - last_x > 50 and last_x > 0 and not font.endswith("Bold")   # bold: the column titles
+            last_x, last_len = x, len(text)
+            continue
+        if text.startswith(BULLET):
+            mark["nested"] = x - margin >= STEP_IN
+            bullet = x
+        elif bullet is not None:
+            # one line of the book continues its item at the bullet's own position, in lower case
+            runs_on = abs(x - bullet) < 1 and text[0].islower() and text.split()[0] not in ("or", "and")
+            if x - bullet <= HANGING and not runs_on:
+                mark["new"] = True
+                bullet = None
+    return marks, table
+
+
 def split_block(text):
     """Split a block longer than MAX_CHARS at sentence ends (hard split as a last resort)."""
     pieces = []
@@ -146,20 +202,30 @@ def to_blocks(pages):
         raw = []
         heading = subheading = ""
         last_section = None
+        table = False
         for page in sorted(file_pages, key=lambda p: p["page"]):
             if page["section"] != last_section:       # a new Law or part: headings restart
                 heading = subheading = ""
                 last_section = page["section"]
+                table = False
             meta = {k: page[k] for k in ("filename", "title", "doc_type", "date", "status")}
             lines = [line for line in page["text"].split("\n") if line.strip()]
+            marks, table = read_layout(page, lines, table)
             for i, line in enumerate(lines):
                 text = line.strip()
                 is_heading = is_heading_line(text, page["doc_type"])
+                mark = marks[i]
+                # a line the page sets apart from the list above it does not run on from it
                 is_sub = not is_heading and is_subheading(
-                    line, lines[i - 1] if i else None, lines[i + 1] if i + 1 < len(lines) else None,
+                    line, lines[i - 1] if i and not mark.get("new") else None, lines[i + 1] if i + 1 < len(lines) else None,
                     page["section"], page["doc_type"])
                 is_bullet = text.startswith(BULLET)
-                marker = is_heading or is_sub or is_bullet or line.startswith(" ")
+                nested = bool(mark.get("nested"))
+                if nested:
+                    text = NESTED + text[len(BULLET):]
+                if mark.get("cell") and raw:
+                    text = "| " + text
+                marker = is_heading or is_sub or is_bullet or line.startswith(" ") or mark.get("new") or mark.get("row")
                 continues = bool(raw) and not marker and (i > 0 or text[0].islower())
 
                 if continues:
@@ -172,7 +238,7 @@ def to_blocks(pages):
                     subheading = text
                 raw.append({"text": text, "page_start": page["page"], "page_end": page["page"],
                             "section": page["section"], "heading": heading, "subheading": subheading,
-                            "is_heading": is_heading or is_sub, "is_bullet": is_bullet, "meta": meta})
+                            "is_heading": is_heading or is_sub, "is_bullet": is_bullet, "nested": nested, "meta": meta})
 
         blocks = []
         for block in raw:
@@ -214,7 +280,10 @@ def mark_list_groups(blocks):
             size = math.ceil(count / math.ceil(count / LIST_GROUP_ITEMS))
             opener = i - 1 if i > 0 and blocks[i - 1]["text"].endswith(":") else None
             for start in range(i + size, end + 1, size):
-                blocks[start]["list_break"] = opener
+                while start > i and blocks[start].get("nested"):   # a group never starts inside an item
+                    start -= 1
+                if start > i:
+                    blocks[start]["list_break"] = opener
         i = end + 1
 
 
@@ -299,6 +368,10 @@ def build_chunks(blocks):
                 carried = []
                 if reason == "list" and block["list_break"] is not None:
                     carried = [block["list_break"]]          # repeat the list's opening line
+                elif reason == "size" and block.get("nested"):
+                    # an item inside another one says nothing without it: "the goalkeeper offends:"
+                    parent = next((i for i in range(index - 1, -1, -1) if not blocks[i].get("nested")), None)
+                    carried = [parent] if parent is not None and same_part(blocks[parent], block) else []
                 elif reason == "size" and not block["is_heading"]:
                     overlap = take_overlap([blocks[i] for i in current])
                     carried = current[len(current) - len(overlap):]

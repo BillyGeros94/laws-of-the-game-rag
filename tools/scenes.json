@@ -1,4 +1,21 @@
 {
+ "1": [
+  {
+   "family": "fact",
+   "call": "The penalty area",
+   "label": "The Law"
+  },
+  {
+   "family": "fact",
+   "call": "The goal",
+   "label": "The Law"
+  },
+  {
+   "family": "fact",
+   "call": "Pitch size",
+   "label": "The Law"
+  }
+ ],
  "5": [
   {
    "family": "fouls",
@@ -40,6 +57,11 @@
    "family": "goal",
    "call": "No goal",
    "label": "Goal or no goal"
+  },
+  {
+   "family": "fact",
+   "call": "Straight into the goal",
+   "label": "The Law"
   }
  ],
  "11": [
@@ -57,6 +79,36 @@
    "family": "offside",
    "call": "Offside position, no offence",
    "label": "Offside"
+  },
+  {
+   "family": "fact",
+   "call": "Keeper up the pitch",
+   "label": "The Law"
+  },
+  {
+   "family": "fact",
+   "call": "The cut-back",
+   "label": "The Law"
+  },
+  {
+   "family": "fact",
+   "call": "In your own half",
+   "label": "The Law"
+  },
+  {
+   "family": "fact",
+   "call": "Blocking the view",
+   "label": "The Law"
+  },
+  {
+   "family": "fact",
+   "call": "The rebound",
+   "label": "The Law"
+  },
+  {
+   "family": "fact",
+   "call": "No offside from these",
+   "label": "The Law"
   }
  ],
  "12": [
@@ -119,6 +171,21 @@
    "family": "handball",
    "call": "Not handball",
    "label": "Handball"
+  },
+  {
+   "family": "fact",
+   "call": "The keeper's eight seconds",
+   "label": "The Law"
+  },
+  {
+   "family": "fact",
+   "call": "Hands or no hands",
+   "label": "The Law"
+  },
+  {
+   "family": "fact",
+   "call": "Holding into the box",
+   "label": "The Law"
   }
  ],
  "13": [
@@ -136,6 +203,16 @@
    "family": "penalty",
    "call": "Free kick outside the box",
    "label": "The penalty kick"
+  },
+  {
+   "family": "fact",
+   "call": "Too close to goal",
+   "label": "The Law"
+  },
+  {
+   "family": "fact",
+   "call": "Attackers and the wall",
+   "label": "The Law"
   }
  ],
  "14": [
@@ -153,6 +230,11 @@
    "family": "penalty",
    "call": "Goal stands",
    "label": "The penalty kick"
+  },
+  {
+   "family": "fact",
+   "call": "Penalty off the post",
+   "label": "The Law"
   }
  ],
  "15": [

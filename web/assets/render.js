@@ -32,7 +32,7 @@ function inline(text, nSources) {
   return s;
 }
 
-const LIST = /^(\s*)([-*+\u2022]|\d{1,2}[.)])\s+(.*)$/;
+const LIST = /^(\s*)([-*+\u2022\u25E6]|\d{1,2}[.)])\s+(.*)$/;
 const RULE = /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/;
 const HEAD = /^\s*(#{1,6})\s+(.*?)\s*#*\s*$/;
 const ROW = /^\s*\|.*\|\s*$/;

@@ -21,28 +21,29 @@ flowchart LR
     V -->|no| N[Answer without a call]
 ```
 
-1. **Search.** An embedding search finds passages that mean the same as the question, and a keyword search (BM25) finds those that share its words. Merged, the best 16 of 293 go on. Fan terms are translated first ("dive" to simulation, "booked" to caution) and typing errors corrected. A question far from anything in the Laws is refused here.
-2. **Grade.** `gpt-oss-20b` scores each passage from 0 to 3 for whether it states the rule. At most six go on, so a simple question gets one or two and a question that needs two rules can get both.
+1. **Search.** An embedding search finds passages that mean the same as the question, and a keyword search (BM25) finds those that share its words. Merged, the best 16 of 282 go on. Fan terms are translated first ("dive" to simulation, "booked" to caution; 2,537 phrases) and typing errors corrected. A question far from anything in the Laws is refused here.
+2. **Grade.** `gpt-oss-20b` scores each passage from 0 to 3 for whether it states the rule. Those that do go on, together with the three best search results, at most six in all.
 3. **Answer.** `gpt-oss-120b` writes from those passages alone and cites each one. If they don't hold the answer it must use a fixed sentence: "The provided documents do not contain this."
 4. **Call.** `qwen3.8-27b` reads the finished answer and names the decision, choosing from a fixed list.
 5. **Check.** This part is code. The call must quote a passage that was really retrieved, word for word, from a Law that can make that decision. If any check fails, the call is dropped and the answer stands without it. Quotes in the answer are marked only where they are found in the source.
 
 ## How good is it?
 
-Tested in December 2026 on 27 questions kept apart while the system was built, each with its expected call and the words of the Law behind it:
+Tested in December 2026 on 87 questions written after the system was built, each with its expected ruling and the words of the Law behind it. A partly correct answer counts as half. The weakest answers of the first test were traced to the step that failed, that step was improved, and the same questions were asked again:
 
-| | Result |
-|---|---:|
-| Handled correctly | **21 of 27 (78%)** |
-| Match situations given the right call | 17 of 23 |
-| Match situations shown a wrong call | 1 of 23 |
-| Questions the Laws can't answer, refused | 4 of 4 |
+| | First test | After the improvements |
+|---|---:|---:|
+| Answered correctly | **71 of 87 (82%)** | **74 of 87 (85%)** |
+| Wrong ruling shown | 5 | 7 |
+| No definite ruling given | 0 | 2 |
+| Declined, although the Laws cover it | 7 | 1 |
+| Questions the Laws can't answer, declined | 5 of 5 | 5 of 5 |
 
-Of the six misses, three were given no call, two were given one outcome where it depends, and one was given a wrong call. **The design aims to fail that way:** an answer without a verdict is less harmful than a confident wrong one.
+The first column measures questions the system had never seen. The second shows progress on questions that guided the work, so it isn't a fresh test. Thirteen answers improved, twelve of them to fully right. Eight became weaker, and three of those went from right to a wrong ruling.
 
-It is a small set, so one question moves the score by almost four points. The system has been improved since, and the next test will use new questions.
+**With and without the Laws.** The same language model answered the 87 questions from memory alone and got the main ruling right 61% of the time, against 84% inside the first version of this system.
 
-An earlier version answered 19.5 of 21 questions correctly on the set it was developed with ([results](data/eval/results_graded.csv)). That figure flatters it, which is why the one above comes from unseen questions.
+Earlier versions were scored on smaller sets: 19.5 of 21 on the questions they were developed with ([results](data/eval/results_graded.csv)), and 21 of 27 on unseen ones.
 
 ## Decisions that shaped it
 

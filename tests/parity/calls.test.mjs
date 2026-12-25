@@ -103,8 +103,8 @@ test("the call must be on its family's list", () => {
 });
 
 test("a call cannot rest on another Law", () => {
-  assert.match(checkCall({ family: "cards", call: "Red", source: 2, quote: q15 }, sources).dropped, /cannot rest on Law 15/);
-  assert.match(checkCall({ family: "cards", call: "Yellow", source: 4, quote: q11 }, sources).dropped, /cannot rest on Law 11/);
+  assert.match(checkCall({ family: "handball", call: "Handball", source: 2, quote: q15 }, sources).dropped, /cannot rest on Law 15/);
+  assert.match(checkCall({ family: "handball", call: "Handball", source: 4, quote: q11 }, sources).dropped, /cannot rest on Law 11/);
   assert.equal(checkCall({ family: "offside", call: "Offside", source: 4, quote: q11 }, sources).call, "Offside");
   assert.equal(checkCall({ family: "restart", call: "Throw-in", source: 2, quote: q15 }, sources).call, "Throw-in");
 });
@@ -129,7 +129,7 @@ test("it depends: every outcome is checked", () => {
   const r = checkCall({ family: "cards", depends: two }, sources);
   assert.deepEqual(r.depends.map((o) => o.call), ["Red", "Yellow"]);
   assert.equal(r.depends[1].condition, "otherwise");
-  assert.match(checkCall({ family: "cards", depends: [two[0], { ...two[1], source: 2, quote: q15 }] }, sources).dropped, /Law 15/);
+  assert.match(checkCall({ family: "penalty", depends: [{ ...two[0], call: "Penalty" }, { ...two[1], call: "No penalty", source: 2, quote: q15 }] }, sources).dropped, /Law 15/);
   assert.match(checkCall({ family: "cards", depends: [two[0], { ...two[1], condition: " " }] }, sources).dropped, /no condition/);
   assert.match(checkCall({ family: "cards", depends: [two[0]] }, sources).dropped, /1 outcomes/);
   assert.match(checkCall({ family: "cards", depends: [two[0], { ...two[0], condition: "else" }] }, sources).dropped, /same call/);

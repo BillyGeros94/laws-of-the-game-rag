@@ -26,14 +26,15 @@
 <script src="/assets/theme.js"></script>
 <link rel="stylesheet" href="/assets/app.css">
 <script type="module" src="/assets/page.js"></script>
+<script defer src="/assets/track.js" data-to="https://site-analytics.billymatrix7.workers.dev/hit"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
 <div class="wrap">
   <header class="top">
     <a class="brand" href="/" aria-label="Laws of the Game, home"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#15151b"/><path d="M4.7 20.2C4.7 12.6 8.7 7.6 14.3 6L15 8.6C11.9 9.8 10.4 12 10.1 15A5.2 5.2 0 1 1 4.7 20.2ZM16.7 20.2C16.7 12.6 20.7 7.6 26.3 6L27 8.6C23.9 9.8 22.4 12 22.1 15A5.2 5.2 0 1 1 16.7 20.2Z" fill="#ff8ad8"/></svg>LAWS OF THE GAME</a>
-    <nav class="nav" aria-label="Main"><a href="/">Ask</a><a href="/laws/" aria-current="page">The 17 Laws</a><a href="/how/">How it answers</a></nav>
-    <div class="meta"><span class="mono">IFAB 2026/27 · 293 passages</span>
+    <nav class="nav" aria-label="Main"><a href="/">Ask</a><a href="/laws/" aria-current="page">The 17 Laws</a><a href="/referee/">You're the referee</a><a href="/how/">How it answers</a></nav>
+    <div class="meta"><span class="mono">IFAB 2026/27 · 282 passages</span>
       <button class="theme" type="button" aria-label="Theme">
         <svg class="auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>
         <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
@@ -50,6 +51,15 @@
         <h1 class="ptitle">The Field of Play</h1>
         <p class="lede">The pitch: its surface, markings and sizes, the goal and penalty areas, the goals, the flagposts and the technical area.</p>
       </div>
+    </section>
+    <section class="scenes" aria-labelledby="sc-h">
+      <h2 class="mono" id="sc-h">Law 1, drawn · tap one to replay it</h2>
+      <div class="scenegrid">
+<div class="sfig"><figure class="pitch scene mini" data-family="fact" data-call="The penalty area"><svg viewBox="0 0 105 68" role="img" aria-label="Illustration"><g class="lines"></g><g class="play"></g></svg><div class="labels" aria-hidden="true"></div><span class="tag call"></span><button type="button" class="replay" aria-label="Replay the illustration">↻<span class="rl"> Replay</span></button></figure><p class="cap"><b>The penalty area</b></p></div>
+<div class="sfig"><figure class="pitch scene mini" data-family="fact" data-call="The goal"><svg viewBox="0 0 105 68" role="img" aria-label="Illustration"><g class="lines"></g><g class="play"></g></svg><div class="labels" aria-hidden="true"></div><span class="tag call"></span><button type="button" class="replay" aria-label="Replay the illustration">↻<span class="rl"> Replay</span></button></figure><p class="cap"><b>The goal</b></p></div>
+<div class="sfig"><figure class="pitch scene mini" data-family="fact" data-call="Pitch size"><svg viewBox="0 0 105 68" role="img" aria-label="Illustration"><g class="lines"></g><g class="play"></g></svg><div class="labels" aria-hidden="true"></div><span class="tag call"></span><button type="button" class="replay" aria-label="Replay the illustration">↻<span class="rl"> Replay</span></button></figure><p class="cap"><b>Pitch size</b></p></div>
+      </div>
+      <p class="mono illus-note">Illustrations: typical cases, not every case.</p>
     </section>
     <div class="lawbody">
       <aside class="lawside">
@@ -100,7 +110,7 @@
 <section id="s-3">
 <h2>3. Dimensions<span class="mono">p. 47</span></h2>
 <p>The touchline must be longer than the goal line.</p>
-<ul>
+<ul class="set-in">
 <li>Length (touchline): minimum 90 m (100 yds) maximum 120 m (130 yds)</li>
 <li>Length (goal line): minimum 45 m (50 yds) maximum 90 m (100 yds)</li>
 </ul>
@@ -108,7 +118,7 @@
 </section>
 <section id="s-4">
 <h2>4. Dimensions for international matches<span class="mono">p. 47</span></h2>
-<ul>
+<ul class="set-in">
 <li>Length (touchline): minimum 100 m (110 yds) maximum 110 m (120 yds)</li>
 <li>Length (goal line): minimum 64 m (70 yds) maximum 75 m (80 yds)</li>
 </ul>
@@ -141,13 +151,15 @@
 <li>the technical area should only extend 1 m (1 yd) on either side of the designated seated area and up to a distance of 1 m (1 yd) from the touchline</li>
 <li>markings should be used to define the area</li>
 <li>the number of persons permitted to occupy the technical area is defined by the competition rules</li>
-<li>the occupants of the technical area:</li>
 </ul>
 <p>The technical area relates to matches played in stadiums with a designated sitting area for team officials, substitutes and substituted players as outlined below:</p>
+<ul>
+<li>the occupants of the technical area:
 <ul>
 <li>are identified before the start of the match in accordance with the competition rules</li>
 <li>must behave in a responsible manner</li>
 <li>must remain within its confines except in special circumstances, e.g. a physiotherapist/doctor entering the field of play, with the referee’s permission, to assess an injured player</li>
+</ul></li>
 <li>only one person at a time is authorised to convey tactical instructions from the technical area</li>
 </ul>
 </section>
@@ -194,6 +206,7 @@
 
   <footer>
     <p>Answers come only from the IFAB Laws of the Game 2026/27, IFAB circulars 32 to 34 and two IFAB trial documents. Not an official IFAB service; check the Laws for any match decision.</p>
+    <p>Questions and answers are saved for up to 180 days, so they can be shared and the app can improve. Please leave out personal details. Visits are counted without cookies.</p>
     <a class="mono" href="https://github.com/BillyGeros94/laws-of-the-game-rag">Source on GitHub</a>
   </footer>
 </div>

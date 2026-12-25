@@ -32,12 +32,32 @@ def check_files(manifest):
             f'  On disk, not in manifest: {sorted(missing_man)}'
         )
 
+def text_and_layout(page):
+    """The page's text, and where each of its lines starts: [[line, x, font], ...].
+
+    The text alone does not say whether a line continues the list item above it or starts a new
+    paragraph, nor how deep a list item is nested. The position on the page does (src/chunk.py)."""
+    lines = [["", None, ""]]
+
+    def visit(text, cm, tm, font, size):
+        x = tm[4] * cm[0] + tm[5] * cm[2] + cm[4]
+        for k, part in enumerate(text.split("\n")):
+            if k:
+                lines.append(["", None, ""])
+            if part.strip() and lines[-1][1] is None:
+                lines[-1][1:] = [round(x, 1), str((font or {}).get("/BaseFont", "")).split("+")[-1]]
+            lines[-1][0] += part
+
+    text = page.extract_text(visitor_text=visit) or ''
+    return text, [line for line in lines if line[0].strip()]
+
+
 def extract_pages(entry):
-    """Yield one dict per page: the entry's metadata plus "page" and "text"."""
+    """Yield one dict per page: the entry's metadata plus "page", "text" and "layout"."""
     reader = PdfReader(RAW_DIR/entry['filename'])
     for number, page in enumerate(reader.pages, start=1):
-        text = page.extract_text() or ''
-        yield {**entry, 'page':number, 'text':text}
+        text, layout = text_and_layout(page)
+        yield {**entry, 'page':number, 'text':text, 'layout':layout}
 
 def main():
     """Load, check, extract everything, write JSONL, print per-file stats."""

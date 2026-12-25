@@ -15,7 +15,7 @@ export const corpus = new Corpus(chunks, new Float32Array(vectorBytes), info.dim
 corpus.search("When is a player in an offside position?", corpus.vectors.subarray(0, info.dim));
 
 export const INDEX_VERSION = info.chunks_sha256.slice(0, 12);
-export const PROMPT_VERSION = "4";   // change when a prompt or a model changes: old cached answers then expire
+export const PROMPT_VERSION = "5";   // change when a prompt or a model changes: old cached answers then expire
 
 export class AskError extends Error {
   constructor(code, message) { super(message); this.code = code; }
@@ -60,10 +60,28 @@ function source(i, n, grades, pool, distances) {
   };
 }
 
+// Each model's own time and tokens, for the private analytics: {"Grade · gpt-oss-20b": {ms, tokens, calls}}.
+function meter() {
+  const models = {};
+  const timed = async (step, model, call) => {
+    const start = Date.now(), key = `${step} · ${model.split("/").pop()}`;
+    let out;
+    try { return (out = await call()); }
+    finally {
+      const m = (models[key] ||= { ms: 0, tokens: 0, calls: 0 });
+      m.calls++;
+      m.ms += Date.now() - start;
+      m.tokens += out?.tokens || 0;
+    }
+  };
+  return { models, timed };
+}
+
 // Runs the pipeline for one question. emit(event, data) reports progress:
 //   step {name}, sources [...], delta {text}; returns the finished record.
 export async function run(env, question, emit) {
   const t0 = Date.now();
+  const { models, timed } = meter();
   emit("step", { name: "search" });
   const q = corpus.query(question);
   const vector = await embed(env, QUERY_PREFIX + q.corrected);
@@ -71,7 +89,12 @@ export async function run(env, question, emit) {
 
   emit("step", { name: "grade" });
   const passages = found.pool.map((i) => [breadcrumb(corpus.chunks[i]), corpus.chunks[i].text]);
-  const graded = await grade(env, question, passages);
+  let graded = await timed("Grade", MODELS.GRADE, () => grade(env, question, passages));
+  // All zeros for a question the search found close passages for: asked once more, with more thinking.
+  if (graded.scores?.every((s) => s === 0) && Math.min(...found.pool.map((i) => found.distances[i])) <= CONFIG.MAX_TOP1_DISTANCE) {
+    const again = await timed("Grade", MODELS.GRADE, () => grade(env, question, passages, "medium"));
+    graded = { ...(again.scores ? again : graded), tokens: (graded.tokens || 0) + (again.tokens || 0) };
+  }
   const order = corpus.afterGrading(found, graded.scores);
   const topGrade = graded.scores && found.pool.includes(order[0]) ? graded.scores[found.pool.indexOf(order[0])] : -1;
   const sources = order.map((i, k) => source(i, k + 1, graded.scores, found.pool, found.distances));
@@ -83,7 +106,7 @@ export async function run(env, question, emit) {
   const record = {
     question, sources, fixes: q.fixes,
     graded: Boolean(graded.scores), refused: false, answer: "", finish: null, call: null,
-    tokens: graded.tokens || 0, created: new Date().toISOString(),
+    tokens: graded.tokens || 0, models, created: new Date().toISOString(),
     version: `${INDEX_VERSION}.${PROMPT_VERSION}`,
   };
 
@@ -97,7 +120,7 @@ export async function run(env, question, emit) {
     emit("step", { name: "write" });
     const hits = order.map((i) => corpus.chunks[i]);
     try {
-      const out = await answer(env, answerMessages(question, hits), (text) => emit("delta", { text }));
+      const out = await timed("Answer", MODELS.ANSWER, () => answer(env, answerMessages(question, hits), (text) => emit("delta", { text })));
       record.answer = normalizeCitations(out.text.trim());
       record.quotes = findQuotes(record.answer, passagesRead);   // which quoted words get the marker
       record.finish = out.finish;
@@ -119,12 +142,12 @@ export async function run(env, question, emit) {
     if (!record.refused) {
       emit("step", { name: "call" });
       const messages = callMessages(question, record.answer, passagesRead);
-      let decided = await decide(env, messages, CALL_MODEL);
+      let decided = await timed("Call", CALL_MODEL, () => decide(env, messages, CALL_MODEL));
       record.tokens += decided.tokens;
       record.call = decided.reply === null ? { dropped: `call failed: ${decided.error}` } : checkCall(decided.reply, passagesRead);
       if (record.call.dropped && decided.reply) {   // refused by the checks: one more try, by line number
         const why = record.call.dropped, reply = decided.reply.slice(0, 1000);
-        const again = await decide(env, retryMessages(question, record.answer, passagesRead, why), CALL_MODEL);
+        const again = await timed("Call", CALL_MODEL, () => decide(env, retryMessages(question, record.answer, passagesRead, why), CALL_MODEL));
         record.tokens += again.tokens;
         const call = again.reply === null ? { dropped: `call failed: ${again.error}` } : checkCall(fromLines(again.reply, passagesRead), passagesRead);
         record.callRetry = { why, reply: again.reply && again.reply.slice(0, 1000), error: again.error, got: call.dropped || call.family };   // for the logs

@@ -27,6 +27,7 @@
 <script src="/assets/theme.js"></script>
 <link rel="stylesheet" href="/assets/app.css">
 <script type="module" src="/assets/app.js"></script>
+<script defer src="/assets/track.js" data-to="https://site-analytics.billymatrix7.workers.dev/hit"></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 </head>
 <body>
@@ -34,8 +35,8 @@
 <div class="wrap">
   <header class="top">
     <a class="brand" href="/" aria-label="Laws of the Game, home"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#15151b"/><path d="M4.7 20.2C4.7 12.6 8.7 7.6 14.3 6L15 8.6C11.9 9.8 10.4 12 10.1 15A5.2 5.2 0 1 1 4.7 20.2ZM16.7 20.2C16.7 12.6 20.7 7.6 26.3 6L27 8.6C23.9 9.8 22.4 12 22.1 15A5.2 5.2 0 1 1 16.7 20.2Z" fill="#ff8ad8"/></svg>LAWS OF THE GAME</a>
-    <nav class="nav" aria-label="Main"><a href="/" aria-current="page">Ask</a><a href="/laws/">The 17 Laws</a><a href="/how/">How it answers</a></nav>
-    <div class="meta"><span class="mono">IFAB 2026/27 · 293 passages</span>
+    <nav class="nav" aria-label="Main"><a href="/" aria-current="page">Ask</a><a href="/laws/">The 17 Laws</a><a href="/referee/">You're the referee</a><a href="/how/">How it answers</a></nav>
+    <div class="meta"><span class="mono">IFAB 2026/27 · 282 passages</span>
       <button class="theme" type="button" aria-label="Theme">
         <svg class="auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>
         <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
@@ -78,6 +79,7 @@
           <button type="button" class="chip">Can a goalkeeper score straight from a goal kick?</button>
           <button type="button" class="chip">The keeper moves early at a penalty and saves it. Retake?</button>
         </div>
+        <a class="playlink" href="/referee/"><b>You're the referee.</b> Five situations, you make the call →</a>
         <span class="mono count" id="count" aria-live="polite"><kbd>/</kbd> to type</span>
       </div>
       <div id="ts"></div>
@@ -93,6 +95,7 @@
         <div class="foot" id="foot" hidden>
           <span class="mono" id="sure"></span>
           <span class="acts"><button type="button" class="btn" id="share" hidden>Copy link</button>
+          <button type="button" class="btn" id="picture" hidden>Share picture</button>
           <button type="button" class="btn" id="again">Ask another question</button></span>
         </div>
       </article>
@@ -122,6 +125,7 @@
 
   <footer>
     <p>Answers come only from the IFAB Laws of the Game 2026/27, IFAB circulars 32 to 34 and two IFAB trial documents. Not an official IFAB service; check the Laws for any match decision.</p>
+    <p>Questions and answers are saved for up to 180 days, so they can be shared and the app can improve. Please leave out personal details. Visits are counted without cookies.</p>
     <a class="mono" href="https://github.com/BillyGeros94/laws-of-the-game-rag">Source on GitHub</a>
   </footer>
 </div>

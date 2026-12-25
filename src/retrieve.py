@@ -18,7 +18,7 @@ import chromadb
 import numpy as np
 from sentence_transformers import SentenceTransformer
 
-from config import (CANDIDATES, COLLECTION, GRADE_MIN, GRADE_POOL, INDEX_DIR, MAX_SOURCES,
+from config import (CANDIDATES, COLLECTION, GRADE_MIN, GRADE_POOL, INDEX_DIR, MAX_SOURCES, SEARCH_KEEP, MAX_TOP1_DISTANCE,
                     MODEL_NAME, QUERY_PREFIX, RETRIEVAL_MODE, TOP_K)
 from grade import grade
 from lexical import BM25, correct_spelling, expand, rrf, terms, words
@@ -79,6 +79,16 @@ def get_corpus():
     return chunks, vectors, BM25(full_texts), vocabulary
 
 
+def with_search_top(graded, candidates, chunks):
+    """The graded passages, with the search's SEARCH_KEEP best added at the end when the grader left
+    them out: it sometimes gives 0 to the passage that states the rule. At most MAX_SOURCES."""
+    contexts = {chunks[i].get("context") or chunks[i]["text"] for i in graded}
+    missing = [i for i in distinct(candidates, chunks, SEARCH_KEEP)
+               if (chunks[i].get("context") or chunks[i]["text"]) not in contexts]
+    kept = graded[:MAX_SOURCES - len(missing)]
+    return kept + missing
+
+
 def retrieve(question, k=TOP_K, mode=RETRIEVAL_MODE):
     """Return the best passages for the question, best first.
 
@@ -112,7 +122,11 @@ def retrieve(question, k=TOP_K, mode=RETRIEVAL_MODE):
 
         if mode == "grade":
             pool = candidates[:GRADE_POOL]
-            graded = grade(question, [(breadcrumb(chunks[i]), chunks[i]["text"]) for i in pool])
+            passages = [(breadcrumb(chunks[i]), chunks[i]["text"]) for i in pool]
+            graded = grade(question, passages)
+            # All zeros although the search found something close: asked once more, with more thinking.
+            if graded and not any(graded.values()) and min(distances[i] for i in pool) <= MAX_TOP1_DISTANCE:
+                graded = grade(question, passages, "medium") or graded
             if graded is not None:
                 grades = {pool[n]: score for n, score in graded.items()}
                 # Best grade first; within a grade the Laws come before the optional modifications,
@@ -123,7 +137,7 @@ def retrieve(question, k=TOP_K, mode=RETRIEVAL_MODE):
                 # it judges false premises ("six seconds") rather than topics. The hybrid
                 # order stands, and the answer model refuses if those passages do not answer.
                 if kept:
-                    order = distinct(kept, chunks, MAX_SOURCES)
+                    order = with_search_top(distinct(kept, chunks, MAX_SOURCES), candidates, chunks)
 
     hits = []
     for i in order:

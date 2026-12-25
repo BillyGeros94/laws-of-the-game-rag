@@ -9,12 +9,14 @@
 //   event: error    {code, message}           bad-question, bot-check, slow-down, busy, search, answer
 //
 // Bindings: AI (Workers AI), ANSWERS (KV: finished answers by id, for the cache and share
-// links). Secrets: GROQ_API_KEY, TURNSTILE_SECRET.
+// links). Secrets: GROQ_API_KEY, TURNSTILE_SECRET, ANALYTICS_TOKEN (optional: private analytics).
 import { AskError, INDEX_VERSION, PROMPT_VERSION, run } from "../_lib/engine.js";
+import { report } from "../_lib/report.js";
 
 const MAX_CHARS = 400;
 const KEEP_DAYS = 180;
 const LIMIT = { questions: 6, minutes: 10 };   // new (uncached) questions per visitor
+const PER_DAY = 10;                            // and per day, so one person cannot use up everyone's free limit
 
 // Per-isolate memory: a light brake on one visitor, on top of the bot check.
 const recent = new Map();
@@ -26,6 +28,22 @@ function allowed(ip, now = Date.now()) {
   recent.set(ip, times);
   if (recent.size > 5000) recent.delete(recent.keys().next().value);
   return true;
+}
+
+// New questions one address had answered today (UTC), counted in the store for a day under a code made from the
+// address: the address itself is not kept. A home's IPv6 addresses count as one. If the store fails, the
+// question goes through: a visitor is never blocked by our own fault.
+async function dayCount(env, ip) {
+  if (!env.ANSWERS || ip === "local") return null;
+  const who = ip.includes(":") ? ip.split(":").slice(0, 4).join(":") : ip, day = new Date().toISOString().slice(0, 10);
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${env.TURNSTILE_SECRET}|${day}|${who}`)));
+  const key = `day:${day}:${Array.from(hash.slice(0, 10), (b) => b.toString(16).padStart(2, "0")).join("")}`;
+  try {
+    const asked = Number(await env.ANSWERS.get(key)) || 0;
+    return { full: asked >= PER_DAY,
+      add: () => env.ANSWERS.put(key, String(asked + 1), { expirationTtl: 86400 }).catch((e) => console.error("day count not kept", e?.message || e)) };
+  } catch (e) { console.error("day count not read", e?.message || e); }
+  return null;
 }
 
 // The same question in different spacing, case or end punctuation is the same question.
@@ -114,6 +132,7 @@ export async function onRequestPost(context) {
   if (question.length < 3) return jsonError(400, "bad-question", "Ask a question about the Laws of the Game.");
   if (question.length > MAX_CHARS) return jsonError(400, "bad-question", `Keep the question under ${MAX_CHARS} characters.`);
 
+  const started = Date.now();
   const ip = request.headers.get("cf-connecting-ip") || "local";
   const id = await answerId(question);
 
@@ -123,6 +142,7 @@ export async function onRequestPost(context) {
     const { emit, close, response } = sse();
     replay(emit, cached, id);
     close();
+    context.waitUntil(report(env, { name: "saved", ms: Date.now() - started, question }));
     return response;
   }
 
@@ -131,6 +151,11 @@ export async function onRequestPost(context) {
   }
   if (!allowed(ip)) {
     return jsonError(429, "slow-down", `That is ${LIMIT.questions} new questions in ${LIMIT.minutes} minutes. Try again in a few minutes.`);
+  }
+  const today = await dayCount(env, ip);
+  if (today?.full) {
+    context.waitUntil(report(env, { name: "daily", ms: Date.now() - started, question }));
+    return jsonError(429, "slow-down", `That is ${PER_DAY} new questions today, the most one person can ask in a day. Shared answers still open, and you can ask more tomorrow.`);
   }
 
   const { emit, close, response } = sse();
@@ -147,12 +172,15 @@ export async function onRequestPost(context) {
         saved = await env.ANSWERS.put(`a:${id}`, JSON.stringify(record), { expirationTtl: KEEP_DAYS * 86400 })
           .then(() => true, (e) => { console.error("answer not saved", e?.message || e); return false; });
       }
+      if (today) context.waitUntil(today.add());   // a question that failed does not count
       emit("done", { id, cached: false, saved, ...publicRecord(record) });
+      context.waitUntil(report(env, { name: record.refused ? "refused" : "answered", ms: Date.now() - started, question, record }));
       console.log(JSON.stringify({ id, ms: record.ms, tokens: record.tokens, refused: record.refused, graded: record.graded,
                                    call: record.call ? record.call.dropped ? `dropped: ${record.call.dropped}` : record.call.family : null }));
     } catch (e) {
       const known = e instanceof AskError;
       if (!known) console.error("ask failed", e?.stack || e);
+      context.waitUntil(report(env, { name: known ? e.code : "answer", ok: false, ms: Date.now() - started, question }));
       emit("error", known ? { code: e.code, message: e.message } : { code: "answer", message: "Something went wrong. Try again in a minute." });
     } finally {
       close();

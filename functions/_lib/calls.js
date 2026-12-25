@@ -7,14 +7,14 @@
 // may support any family.
 export const FAMILIES = {
   offside:  { calls: ["Offside", "Onside", "Offside position, no offence"], laws: [11] },
-  cards:    { calls: ["No card", "Yellow", "Red", "Second yellow, then red"], laws: [3, 4, 5, 12, 14] },
+  cards:    { calls: ["No card", "Yellow", "Red", "Second yellow, then red"], laws: [1, 3, 4, 5, 12, 13, 14, 15, 16, 17] },
   fouls:    { calls: ["Direct free kick", "Indirect free kick", "No foul, play on", "Advantage"], laws: [3, 5, 12, 13, 14] },
   penalty:  { calls: ["Penalty", "Free kick outside the box", "No penalty", "Retake", "No retake", "Goal stands"], laws: [12, 13, 14] },
   handball: { calls: ["Handball", "Not handball"], laws: [12] },
   dogso:    { calls: ["Red", "Yellow", "No card"], laws: [12, 14] },
   // Whether a goal counts is also decided in the restart Laws (a goal straight from a goal kick,
   // kick-off, throw-in or dropped ball) and in Law 12 (from the hand or arm).
-  goal:     { calls: ["Goal", "No goal"], laws: [1, 8, 9, 10, 12, 13, 14, 15, 16, 17] },
+  goal:     { calls: ["Goal", "No goal"], laws: [1, 3, 5, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17] },
   // Restarts are named across the Laws: a burst ball (2), an outside agent (3), the goalkeeper's
   // eight seconds (12).
   restart:  { calls: ["Kick-off", "Dropped ball", "Throw-in", "Goal kick", "Corner", "Retake"], laws: [2, 3, 5, 8, 9, 10, 12, 13, 14, 15, 16, 17] },
@@ -27,7 +27,7 @@ export const FAMILIES = {
 // penalty is "Goal stands").
 export const SAME_CALL = {
   penalty: { "Direct free kick": "Free kick outside the box", "Goal": "Goal stands" },
-  fouls: { "Free kick outside the box": "Direct free kick" },
+  fouls: { "Free kick outside the box": "Direct free kick", "In play": "No foul, play on" },
   goal: { "Goal stands": "Goal" },
 };
 const nameIn = (family, call) =>
@@ -175,7 +175,7 @@ function listQuote(quote, text) {
   return false;
 }
 
-// A table flattened into one line after its "... table" heading: the column headings (from the
+// A table after its "... table" heading, one line a row: the column headings (from the
 // start of the table) with a later run of the same table, such as a row and its cells (held-out
 // C23). Each part word for word, in order.
 const MIN_ROW_WORDS = 4;
@@ -184,7 +184,7 @@ function tableQuote(quote, text) {
   const lines = String(text).split("\n");
   for (let i = 1; i < lines.length; i++) {
     if (!/\btable\b/i.test(lines[i - 1])) continue;
-    const t = wordsOf(lines[i]);
+    const t = wordsOf(lines.slice(i).join("\n"));
     let head = 0;
     while (head < q.length && head < t.length && q[head] === t[head]) head++;
     for (let k = head; k >= MIN_QUOTE_WORDS; k--) {

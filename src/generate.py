@@ -47,8 +47,14 @@ Before you answer
   early is encroachment, an offence at the kick.
 - A defender or goalkeeper is an opponent of the attacker or striker, unless the
   question says they are team-mates.
+- Something done the wrong way is answered by the rule for how it must be done,
+  together with what happens when that is not followed.
 - Read every case, exception and "unless" in the sources, and use the one that
   fits the facts given. A specific case beats the general rule.
+- A case applies only when every condition in its sentence holds: where it happened
+  (inside or outside which penalty area, on or off the field), who did it, when, and
+  what the referee awarded. Check each one against the facts. If one does not hold,
+  that case does not apply: use the one that does.
 - When the rule turns on a fact the question does not give, do not assume it:
   give the outcome for every case the source lists, starting with the decision itself: "It
   depends: ...", never one outcome with the others left for later.
@@ -79,6 +85,12 @@ Referee judgment
 Response format for incidents
 Decision / Applicable Law / Analysis / Referee judgment / What could change
 the decision.
+- After the decision, add no sanction, restart, exception or alternative that no
+  source states for these facts.
+- "What could change the decision" holds only other outcomes a source states, each
+  with its citation. When no source states one, leave the section out. Leave
+  "Referee judgment" out too when the sources leave nothing to judge.
+- Keep it short: do not repeat the decision or the rule in later sections.
 
 Answer in the language of the question. Use clear, accessible language. Be
 decisive when the sources support a conclusion and cautious when they do not."""

@@ -23,9 +23,10 @@ RRF_K = 60        # reciprocal rank fusion constant (the usual value)
 # to MAX_SOURCES. With none, or if grading fails, the top TOP_K of the hybrid search are used.
 GRADE_MODEL = "openai/gpt-oss-20b"
 GRADE_POOL = 16
-GRADE_PASSAGE_CHARS = 600
+GRADE_PASSAGE_CHARS = 1500
 GRADE_MIN = 2
 MAX_SOURCES = 6
+SEARCH_KEEP = 3   # the search's best passages always reach the answer model, whatever their grade
 
 # --- Generation ---
 # Any OpenAI-compatible provider works. To switch, change these three lines.
@@ -34,7 +35,7 @@ LLM_MODEL = "openai/gpt-oss-120b"
 LLM_API_KEY_ENV = "GROQ_API_KEY"   # name of the environment variable that holds the key
 
 LLM_TEMPERATURE = 0
-MAX_ANSWER_TOKENS = 1500
+MAX_ANSWER_TOKENS = 2500
 
 # The gate: refuse without calling the answer model when nothing retrieved is close to the
 # question. A passage graded GRADE_MIN or more always passes. Otherwise the closest passage
