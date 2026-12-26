@@ -141,7 +141,8 @@ def page(*, title, description, path, image, current, body, script="/assets/page
 <div class="wrap">
   <header class="top">
     <a class="brand" href="/" aria-label="Laws of the Game, home"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#15151b"/><path d="M4.7 20.2C4.7 12.6 8.7 7.6 14.3 6L15 8.6C11.9 9.8 10.4 12 10.1 15A5.2 5.2 0 1 1 4.7 20.2ZM16.7 20.2C16.7 12.6 20.7 7.6 26.3 6L27 8.6C23.9 9.8 22.4 12 22.1 15A5.2 5.2 0 1 1 16.7 20.2Z" fill="#ff8ad8"/></svg>LAWS OF THE GAME</a>
-    <nav class="nav" aria-label="Main">{nav}</nav>
+    <button class="menu" type="button" aria-expanded="false" aria-controls="nav"><span aria-hidden="true"></span>Menu</button>
+    <nav class="nav" id="nav" aria-label="Main">{nav}</nav>
     <div class="meta"><span class="mono">IFAB 2026/27 · {passages} passages</span>
       {THEME_BTN}</div>
   </header>
