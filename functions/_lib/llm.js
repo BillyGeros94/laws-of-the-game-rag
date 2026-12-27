@@ -65,11 +65,15 @@ export async function grade(env, question, passages, effort = "low") {
   return { scores: null, tokens: usage, error: "unusable" };
 }
 
+// Groq's free tier refuses a request for the calls model that may write more than 1,000 tokens (since
+// 27 December 2026). Its thinking alone could use them all, so it is off: the answer is already written.
+const DECIDE_TOKENS = 900;
+
 // The call for a finished answer: the model's raw reply (checked by checkCall), or null when the
 // call fails. A failed call never fails the answer: it only means no stamp or drawing.
 export async function decide(env, messages, model) {
-  const request = { model, temperature: 0, max_completion_tokens: 2000, reasoning_effort: "low", messages };
-  if (model.startsWith("qwen/")) request.reasoning_format = "hidden";   // its thinking would otherwise come before the JSON
+  const request = { model, temperature: 0, max_completion_tokens: DECIDE_TOKENS, reasoning_effort: "low", messages };
+  if (model.startsWith("qwen/")) request.reasoning_effort = "none";
   let usage = 0;
   for (const jsonMode of [true, false]) {
     try {
