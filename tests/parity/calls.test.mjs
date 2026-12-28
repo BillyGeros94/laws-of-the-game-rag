@@ -213,3 +213,15 @@ test("the same decision under another family's name is moved, renamed (C16, C21,
   // a name no family has is still dropped
   assert.match(checkCall({ family: "penalty", call: "Try again", source: 1, quote: q }, srcs).dropped, /not a penalty call/);
 });
+
+test("a card named twice among the outcomes counts once", () => {
+  const out = (call, condition) => ({ call, condition, source: 1, quote: q12 });
+  const r = checkCall({ family: "cards", depends: [out("No card", "careless"), out("Yellow", "reckless"), out("Red", "excessive force"), out("Red", "clear chance denied")] }, sources);
+  assert.deepEqual(r.depends.map((o) => o.call), ["No card", "Yellow", "Red"]);
+});
+
+test("a player the question puts in an offside position is not called Onside", () => {
+  const reply = { family: "offside", call: "Onside", source: 4, quote: q11 };
+  assert.equal(checkCall(reply, sources, "A player in an offside position ducks. Goal?").call, "Offside position, no offence");
+  assert.equal(checkCall(reply, sources, "He was not in an offside position. Goal?").call, checkCall(reply, sources).call);
+});

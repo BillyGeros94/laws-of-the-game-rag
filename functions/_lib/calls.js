@@ -50,14 +50,15 @@ ${list}
 
 Rules:
 - Return a decision only when the question describes something that happens in a match and the answer decides it. Asking what the referee should do counts: letting play go on for the team that was fouled is "Advantage". Questions about facts (sizes, times, numbers, equipment, procedures, officials) get {"family": "none"}. So does an answer saying the documents do not contain it.
-- Take the decision from the answer. Never decide differently from the answer.
+- Take the decision from the answer. Never decide differently from the answer. When the answer gives one decision and names others only as what could change it, return that one decision.
 - Name the decision the question asks about. If it asks whether a goal counts, the call is "Goal" or "No goal", even when the answer also gives the free kick that follows.
 - Offside questions stay in the offside family, also when they ask about a goal. "Onside" means the attacker was not in an offside position. When the attacker was in an offside position but is not penalised, the call is "Offside position, no offence".
 - A player sent off for a second yellow card is "Second yellow, then red", not "Red".
 - "No retake" is a penalty kick that was not scored and is not taken again.
 - Pick the family the question is about. When the question is about denying a goal or an obvious goal-scoring opportunity, the family is dogso, not cards. A free kick given for an offence belongs to fouls.
 - "source" is the number of the passage that states the decision. "quote" is copied exactly, word for word, from that passage: the shortest part of one sentence that states the decision, ${MIN_QUOTE_WORDS} to ${ASK_QUOTE_WORDS} words, with no changes and no "...". Copy it from the passage, never from the answer, which may use its own words.
-- If the answer says the decision depends on something the question does not say, return each outcome under "depends", with its condition in a few plain words, its source and its quote.
+- If the answer says the decision depends on something the question does not say, or on how the referee sees it, return each outcome under "depends", with its condition in a few plain words, its source and its quote. The sentence that states the test (for example "careless, reckless or using excessive force") may support both outcomes.
+- When the outcomes share the same free kick or penalty and only the card differs, the family is cards and the outcomes are the cards.
 
 Reply with JSON only, in one of these forms:
 {"family": "none"}
@@ -242,7 +243,17 @@ function outcome(o, quote, call = o.call) {
 //   {family, call, source, quote}                       a proven call
 //   {family, depends: [{call, condition, source, quote}, ...]}
 //   {dropped: reason}                                   unusable or unproven: nothing is shown
-export function checkCall(reply, sources) {
+export function checkCall(reply, sources, question = "") {
+  const checked = checkReply(reply, sources);
+  // the question itself puts the player in an offside position: he is not "Onside"
+  return checked.family === "offside" && checked.call === "Onside" && /(?<!not )\bin an offside position\b/i.test(question)
+    ? { ...checked, call: "Offside position, no offence" } : checked;
+}
+
+// Outcomes with the same call count once, under the first condition given.
+const oncePerCall = (outs) => outs.filter((o, k) => outs.findIndex((p) => p?.call === o?.call) === k);
+
+function checkReply(reply, sources) {
   let data;
   try {
     data = typeof reply === "string" ? JSON.parse(reply.trim().replace(/^```(?:json)?\s*|\s*```$/g, "")) : reply;
@@ -254,7 +265,7 @@ export function checkCall(reply, sources) {
   if (family === "none") return { family: "none" };
   if (!Object.hasOwn(FAMILIES, family)) return { dropped: `unknown family ${JSON.stringify(family)}` };
   if (Array.isArray(data.depends)) {
-    const outs = data.depends;
+    const outs = data.depends.length > 3 ? oncePerCall(data.depends) : data.depends;
     if (outs.length < 2 || outs.length > 3) return { dropped: `${outs.length} outcomes` };
     if (outs.some((o) => !o || !String(o.condition || "").trim())) return { dropped: "an outcome has no condition" };
     if (new Set(outs.map((o) => o.call)).size < 2) return { dropped: "outcomes are the same call" };

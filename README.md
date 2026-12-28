@@ -21,9 +21,9 @@ flowchart LR
     V -->|no| N[Answer without a call]
 ```
 
-1. **Search.** An embedding search finds passages that mean the same as the question, and a keyword search (BM25) finds those that share its words. Merged, the best 16 of 282 go on. Fan terms are translated first ("dive" to simulation, "booked" to caution; 2,537 phrases) and typing errors corrected. A question far from anything in the Laws is refused here.
-2. **Grade.** `gpt-oss-20b` scores each passage from 0 to 3 for whether it states the rule. Those that do go on, together with the three best search results, at most six in all.
-3. **Answer.** `gpt-oss-120b` writes from those passages alone and cites each one. If they don't hold the answer it must use a fixed sentence: "The provided documents do not contain this."
+1. **Search.** An embedding search finds passages that mean the same as the question, and a keyword search (BM25) finds those that share its words. Merged, the best 16 of 282 go on. Fan terms are translated first ("dive" to simulation, "booked" to caution; 2,544 phrases) and typing errors corrected. A question far from anything in the Laws is refused here.
+2. **Grade.** `gpt-oss-20b` scores each passage from 0 to 3 for whether it states the rule. It always sees the four passages on the referee's judgement too: when a challenge is a foul, handball, holding, and the referee's opinion. Those that state the rule go on with the best search results, at most six in all. Code adds a rule the answer can't do without if the grader drops it, such as the list of yellow-card offences for a question about a card.
+3. **Answer.** `gpt-oss-120b` writes from those passages alone and cites each one. If they don't hold the answer it must use a fixed sentence: "The provided documents do not contain this." When the situation leaves the decision to the referee, it answers "It depends" and explains what it depends on.
 4. **Call.** `qwen3.8-27b` reads the finished answer and names the decision, choosing from a fixed list.
 5. **Check.** This part is code. The call must quote a passage that was really retrieved, word for word, from a Law that can make that decision. If any check fails, the call is dropped and the answer stands without it. Quotes in the answer are marked only where they are found in the source.
 
@@ -43,6 +43,8 @@ The first column measures questions the system had never seen. The second shows 
 
 **With and without the Laws.** The same language model answered the 87 questions from memory alone and got the main ruling right 61% of the time, against 84% inside the first version of this system.
 
+**Referee's judgement.** On 28 December 2026 the system was changed to say "It depends" when the Laws leave a decision to the referee. That version was checked on 14 questions, 12 of them from the 87, and 13 were right. It hasn't been run on all 87, so the table above describes the version before it.
+
 Earlier versions were scored on smaller sets: 19.5 of 21 on the questions they were developed with ([results](data/eval/results_graded.csv)), and 21 of 27 on unseen ones.
 
 ## Decisions that shaped it
@@ -50,6 +52,7 @@ Earlier versions were scored on smaller sets: 19.5 of 21 on the questions they w
 - **Passages follow the Laws, not a word count.** Each one stays inside a Law, section and sub-heading, and long lists are split into small groups that keep their opening line ("A player is cautioned if they:"). Search uses the short passage, while the answer is written from the whole section around it.
 - **The struck-through pages are left out.** The book lists every change with the deleted words crossed out. Text extraction loses the line and keeps the words ("a maximum of six eight may be used"), so old rules would have become sources.
 - **Grading made the difference in retrieval.** On the development questions, search alone found the right passage for 18 of 21, with or without keywords. With the grader it was 19 or 20, depending on the run.
+- **Some rules are added by code.** The grader kept leaving out rules that an answer needs, even when its instructions named them. For a few clear cases the decision is no longer the grader's.
 - **The grader can't refuse on its own.** It sometimes scores every passage 0, including the right one. When that happens the best search results still go to the answering model.
 - **Naming the call is a separate step.** Asking the answering model for a verdict as well would have meant changing a prompt that already worked. A second model reads the answer instead, and code checks it.
 - **Python and JavaScript must agree.** The index and the evaluation are in Python and the live system runs in JavaScript. Tests compare the two on search results, prompts and corrected spelling.

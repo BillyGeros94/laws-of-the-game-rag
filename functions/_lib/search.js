@@ -237,6 +237,13 @@ export const FAN_TERMS = {
   "barging": "charges charging",
   "body check": "charges charging",
   "bodycheck": "charges charging",
+  "hits his elbow": "handball hand arm unnaturally bigger",
+  "hit his elbow": "handball hand arm unnaturally bigger",
+  "strikes his elbow": "handball hand arm unnaturally bigger",
+  "struck his elbow": "handball hand arm unnaturally bigger",
+  "off his elbow": "handball hand arm unnaturally bigger",
+  "hits the elbow": "handball hand arm unnaturally bigger",
+  "hits her elbow": "handball hand arm unnaturally bigger",
   "shove": "pushes pushing",
   "shoves": "pushes pushing",
   "shoved": "pushes pushing",
@@ -2802,6 +2809,42 @@ export function distinct(order, chunks, k) {
 const ascending = (values) => [...values.keys()].sort((x, y) => values[x] - values[y] || x - y);
 const descending = (values) => [...values.keys()].sort((x, y) => values[y] - values[x] || x - y);
 
+// The passages that leave a decision to the referee: when a challenge is a foul, when a ball on the arm
+// is an offence, holding, and Law 5 on the referee's opinion. People describe these incidents in too many
+// ways for the search ("he leaned on him and he went down"), so the grader always sees them.
+export const JUDGEMENT = ["considered by the referee to be careless",
+  "made their body unnaturally bigger",
+  "deal firmly with holding offences",
+  "based on the opinion of the referee"];
+
+// Rules the answer cannot do without, which the grader often leaves out: the list of cautions when the
+// question asks about a card, the direct free kick offences when the passage on holding is used, the rule
+// that makes such an offence a penalty, and what counts as an obvious goal-scoring opportunity.
+export const ASKS_CARD = /\b(?:cards?|yellow|red|book(?:ed|ing|able)?|caution(?:ed)?|sent off|sending off)\b/i;
+export const CAUTION_LIST = "different circumstances when a player must be cautioned for unsporting behaviour";
+const TOWARDS_GOAL = /\b(?:goal|last (?:man|defender)|clear|through)\b/i;
+export const PENALTY_RULE = "if a player commits a direct free kick offence inside their penalty area";
+export const CHANCE_RULE = "distance between the offence and the goal";
+export function alwaysRead(question, pool, kept, chunks) {
+  const holds = (i, phrase) => chunks[i].text.includes(phrase);
+  const wanted = [];
+  if (ASKS_CARD.test(question || "")) wanted.push(CAUTION_LIST);
+  if (kept.some((i) => holds(i, JUDGEMENT[2]))) wanted.push(JUDGEMENT[0]);
+  const found = wanted.map((phrase) => pool.find((i) => holds(i, phrase)));
+  const anywhere = (phrase) => chunks.findIndex((c) => c.text.includes(phrase));
+  const contact = kept.some((i) => holds(i, JUDGEMENT[0]));
+  if (/\bpenalt/i.test(question || "") && (contact || kept.some((i) => holds(i, JUDGEMENT[1]) || holds(i, JUDGEMENT[2])))) found.push(anywhere(PENALTY_RULE));
+  if (contact && ASKS_CARD.test(question || "") && TOWARDS_GOAL.test(question)) found.push(anywhere(CHANCE_RULE));
+  return found.filter((i) => i !== undefined && i >= 0 && !kept.includes(i));
+}
+
+// The passages the grader is shown: the search's best, then the judgement passages it missed.
+export function gradePool(candidates, chunks) {
+  const pool = candidates.slice(0, CONFIG.GRADE_POOL);
+  const missing = JUDGEMENT.map((phrase) => chunks.findIndex((c) => c.text.includes(phrase))).filter((i) => i >= 0 && !pool.includes(i));
+  return [...pool, ...missing];
+}
+
 export class Corpus {
   // chunks: the parsed chunks.json; vectors: a Float32Array of count * dim values.
   constructor(chunks, vectors, dim) {
@@ -2850,7 +2893,8 @@ export class Corpus {
     return {
       ...q, distances, denseOrder, keywordScores, keywordOrder, candidates,
       order: distinct(candidates, this.chunks, k),
-      pool: candidates.slice(0, CONFIG.GRADE_POOL),
+      pool: gradePool(candidates, this.chunks),
+      question,
     };
   }
 
@@ -2868,8 +2912,13 @@ export class Corpus {
     const graded = distinct(kept, this.chunks, CONFIG.MAX_SOURCES);
     const context = (i) => this.chunks[i].context || this.chunks[i].text;
     const contexts = new Set(graded.map(context));
+    const needed = alwaysRead(result.question, result.pool, graded, this.chunks).filter((i) => !contexts.has(context(i)));
+    for (const i of needed) contexts.add(context(i));
     const missing = distinct(result.candidates, this.chunks, CONFIG.SEARCH_KEEP).filter((i) => !contexts.has(context(i)));
-    return [...graded.slice(0, CONFIG.MAX_SOURCES - missing.length), ...missing];
+    // the needed rules take the place of the search's additions before that of a graded passage
+    const room = CONFIG.MAX_SOURCES - needed.length;
+    const added = needed.length ? missing.slice(0, Math.max(1, room - graded.length)) : missing;
+    return [...graded.slice(0, room - added.length), ...needed, ...added];
   }
 
   // The refusal gate (src/rag.py gate_refuses).

@@ -39,7 +39,8 @@ Insufficient evidence
 
 Simple questions
 - For a direct question about a rule, answer in one to three sentences with
-  citations. Use the full format below only for incidents.
+  citations. Use the full format below only for incidents. Whether something is
+  a foul, a handball, a penalty or a card is always an incident.
 
 Before you answer
 - People use everyday words. Match them to the Laws' terms: swearing at the
@@ -73,13 +74,27 @@ Decision procedure for incidents
 6. Provide a reasoned conclusion.
 
 Referee judgment
-- Distinguish clear rule applications from situations requiring referee
-  judgment. Base the discussion of judgment on the Practical guidelines for
-  match officials when they appear in the sources.
-- Label what the sources say separately from your own reasoning.
-- Where multiple interpretations are plausible, explain the strongest argument
-  for each, and which additional facts would favour one.
-- Do not claim that every ambiguous incident has one certain answer, and do not
+- Many rules turn on what the referee sees: whether contact was careless,
+  reckless or used excessive force, whether a hand or arm was moved to the ball
+  or made the body unnaturally bigger, whether a player interfered with an
+  opponent. Whether something is a foul, a handball or a penalty is an incident,
+  not a simple question.
+- The user's words describe what happened, not the offence. "Handles the ball",
+  "pushes", "hands on his back", "contact" and "goes down" say that something
+  touched; they do not say that the test in the rule is met.
+- When the facts given do not settle that test, the decision is "It depends on
+  what the referee sees", followed at once by what makes it an offence and what
+  makes it none, from the source that states the test. Never open with yes or no.
+- When the facts given do settle it (on purpose, a punch, both feet off the
+  ground at speed, a goal scored with the hand), decide. Never answer "it
+  depends" when the sources settle the question.
+- Under "Referee judgment" say, in two or three sentences, what the referee has
+  to weigh here, what the sources leave open for these facts (say so when they do
+  not mention them, such as a fall or how strong a push must be).
+- Players holding or pushing each other while a corner or free kick comes in are
+  where the ball is going, usually inside the penalty area, not where the kick is
+  taken. If the question does not say, give both places.
+- Label what the sources say separately from your own reasoning, and do not
   treat uncertainty as proof that an offence occurred or did not.
 
 Response format for incidents
@@ -137,12 +152,31 @@ def format_source(number, hit):
     return f"{header}\n{hit.get('context') or hit['text']}"
 
 
+# Said again after the question, where the model heeds it most: a judgement call is not a yes or a no.
+JUDGE_NOTE = """Before you write, check:
+- Does the question ask whether something is a foul, a handball, a penalty or a card? Find the test in the sources (careless, reckless or using excessive force; deliberate or unnaturally bigger; and so on) and see whether the facts given settle it. The question's own words ("handles the ball", "hands on his back", "goes down", "arms up") only say what touched what. A hand on an opponent's back is a possible push, not holding.
+- What the question leaves out is not a no: if it does not say how the arm was held or how hard the contact was, that is not settled. Name the offence that fits the act: holding is done with the hands or arms only. When it is a foul in every case and only the card is open, say that it is a foul and that the card depends. When the fouled player was going towards goal, the card also depends on whether an obvious goal-scoring opportunity was denied: go through what the sources say must be considered. A tackle that trips may or may not have been an attempt to play the ball; if the question does not say, give both.
+- Not settled: begin with exactly "**Decision:** It depends on what the referee sees." Then say when it is an offence and when it is not, what the referee has to weigh, and what the question or the sources leave open about these facts. Explain it plainly; do not write that referees may decide it differently. Never begin with yes or no.
+- Offside: being in an offside position is not enough. When the question does not say whether the player blocked an opponent's view or affected an opponent, that is not settled, so it depends on that.
+- Settled by the facts given, or a question about a rule: give that answer to the question as it was asked (to "does it count?", a goal that stands is a yes), without "it depends" and without a "Referee judgment" part. A card is settled when a list of cautionable or sending-off offences in the sources names this very act. Careless, reckless and excessive force grade a challenge on an opponent, not a hand on the ball.
+- An offence punished by a direct free kick is a penalty when the offender commits it inside his own penalty area; nothing more is needed, so do not write that the sources lack it. While a corner or free kick "comes in", it has been taken and the ball is in play, and the players are in front of the goal, inside the penalty area, unless the question says otherwise: where the kick is taken from does not matter."""
+
+
+# Everyday words that the model takes the wrong way, explained next to the question.
+SAYINGS = [(re.compile(r"\b(?:catch(?:es|ing)?|caught|clip(?:s|ped)?)\b[^.?!]*\b(?:ankle|foot|feet|leg|shin|heel|calf|knee)s?\b", re.I),
+            "In football, catching or clipping a player's ankle, foot or leg means hitting it with the boot in a challenge: a kick or a trip. No hands are involved, so it is not holding.")]
+
+
+def explained(question):
+    return "".join(f"\n({meaning})" for said, meaning in SAYINGS if said.search(question))
+
+
 def build_messages(question, hits):
     """The chat messages: the fixed instructions, then the sources and the question."""
     sources = "\n\n".join(format_source(i, hit) for i, hit in enumerate(hits, start=1))
     return [
         {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": f"Sources:\n\n{sources}\n\nQuestion: {question}"},
+        {"role": "user", "content": f"Sources:\n\n{sources}\n\nQuestion: {question}{explained(question)}\n\n{JUDGE_NOTE}"},
     ]
 
 

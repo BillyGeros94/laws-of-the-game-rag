@@ -79,14 +79,63 @@ def get_corpus():
     return chunks, vectors, BM25(full_texts), vocabulary
 
 
-def with_search_top(graded, candidates, chunks):
+# The passages that leave a decision to the referee: when a challenge is a foul, when a ball on the arm
+# is an offence, holding, and Law 5 on the referee's opinion. People describe these incidents in too many
+# ways for the search ("he leaned on him and he went down"), so the grader always sees them.
+JUDGEMENT = ("considered by the referee to be careless",
+             "made their body unnaturally bigger",
+             "deal firmly with holding offences",
+             "based on the opinion of the referee")
+
+
+# Rules the answer cannot do without, which the grader often leaves out: the list of cautions when the
+# question asks about a card, the direct free kick offences when the passage on holding is used, the rule
+# that makes such an offence a penalty, and what counts as an obvious goal-scoring opportunity.
+ASKS_CARD = re.compile(r"\b(?:cards?|yellow|red|book(?:ed|ing|able)?|caution(?:ed)?|sent off|sending off)\b", re.I)
+CAUTION_LIST = "different circumstances when a player must be cautioned for unsporting behaviour"
+
+TOWARDS_GOAL = re.compile(r"\b(?:goal|last (?:man|defender)|clear|through)\b", re.I)
+PENALTY_RULE = "if a player commits a direct free kick offence inside their penalty area"
+CHANCE_RULE = "distance between the offence and the goal"
+
+
+def always_read(question, pool, kept, chunks):
+    wanted = [CAUTION_LIST] if ASKS_CARD.search(question or "") else []
+    if any(JUDGEMENT[2] in chunks[i]["text"] for i in kept):
+        wanted.append(JUDGEMENT[0])
+    found = [next((i for i in pool if phrase in chunks[i]["text"]), None) for phrase in wanted]
+    anywhere = lambda phrase: next((i for i, c in enumerate(chunks) if phrase in c["text"]), None)   # noqa: E731
+    contact, arm, holding = (any(p in chunks[i]["text"] for i in kept) for p in JUDGEMENT[:3])
+    if re.search(r"\bpenalt", question or "", re.I) and (contact or arm or holding):
+        found.append(anywhere(PENALTY_RULE))
+    if contact and ASKS_CARD.search(question or "") and TOWARDS_GOAL.search(question):
+        found.append(anywhere(CHANCE_RULE))
+    return [i for i in found if i is not None and i not in kept]
+
+
+def grade_pool(candidates, chunks):
+    """The passages the grader is shown: the search's best, then the judgement passages it missed."""
+    pool = candidates[:GRADE_POOL]
+    found = (next((i for i, c in enumerate(chunks) if phrase in c["text"]), None) for phrase in JUDGEMENT)
+    missing = [i for i in found if i is not None and i not in pool]
+    return pool + missing
+
+
+def with_search_top(graded, candidates, chunks, needed=()):
     """The graded passages, with the search's SEARCH_KEEP best added at the end when the grader left
-    them out: it sometimes gives 0 to the passage that states the rule. At most MAX_SOURCES."""
+    them out: it sometimes gives 0 to the passage that states the rule. The needed passages
+    (always_read) come before those. At most MAX_SOURCES."""
     contexts = {chunks[i].get("context") or chunks[i]["text"] for i in graded}
+    needed = [i for i in needed if (chunks[i].get("context") or chunks[i]["text"]) not in contexts]
+    contexts |= {chunks[i].get("context") or chunks[i]["text"] for i in needed}
     missing = [i for i in distinct(candidates, chunks, SEARCH_KEEP)
                if (chunks[i].get("context") or chunks[i]["text"]) not in contexts]
-    kept = graded[:MAX_SOURCES - len(missing)]
-    return kept + missing
+    # the needed rules take the place of the search's additions before that of a graded passage
+    room = MAX_SOURCES - len(needed)
+    if needed:
+        missing = missing[:max(1, room - len(graded))]
+    kept = graded[:room - len(missing)]
+    return kept + needed + missing
 
 
 def retrieve(question, k=TOP_K, mode=RETRIEVAL_MODE):
@@ -121,7 +170,7 @@ def retrieve(question, k=TOP_K, mode=RETRIEVAL_MODE):
         order = distinct(candidates, chunks, k)          # hybrid, and grade mode's fallback
 
         if mode == "grade":
-            pool = candidates[:GRADE_POOL]
+            pool = grade_pool(candidates, chunks)
             passages = [(breadcrumb(chunks[i]), chunks[i]["text"]) for i in pool]
             graded = grade(question, passages)
             # All zeros although the search found something close: asked once more, with more thinking.
@@ -137,7 +186,8 @@ def retrieve(question, k=TOP_K, mode=RETRIEVAL_MODE):
                 # it judges false premises ("six seconds") rather than topics. The hybrid
                 # order stands, and the answer model refuses if those passages do not answer.
                 if kept:
-                    order = with_search_top(distinct(kept, chunks, MAX_SOURCES), candidates, chunks)
+                    best = distinct(kept, chunks, MAX_SOURCES)
+                    order = with_search_top(best, candidates, chunks, always_read(question, pool, best, chunks))
 
     hits = []
     for i in order:

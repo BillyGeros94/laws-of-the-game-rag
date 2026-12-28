@@ -15,7 +15,7 @@ export const corpus = new Corpus(chunks, new Float32Array(vectorBytes), info.dim
 corpus.search("When is a player in an offside position?", corpus.vectors.subarray(0, info.dim));
 
 export const INDEX_VERSION = info.chunks_sha256.slice(0, 12);
-export const PROMPT_VERSION = "5";   // change when a prompt or a model changes: old cached answers then expire
+export const PROMPT_VERSION = "6";   // change when a prompt or a model changes: old cached answers then expire
 
 export class AskError extends Error {
   constructor(code, message) { super(message); this.code = code; }
@@ -144,12 +144,12 @@ export async function run(env, question, emit) {
       const messages = callMessages(question, record.answer, passagesRead);
       let decided = await timed("Call", CALL_MODEL, () => decide(env, messages, CALL_MODEL));
       record.tokens += decided.tokens;
-      record.call = decided.reply === null ? { dropped: `call failed: ${decided.error}` } : checkCall(decided.reply, passagesRead);
+      record.call = decided.reply === null ? { dropped: `call failed: ${decided.error}` } : checkCall(decided.reply, passagesRead, question);
       if (record.call.dropped && decided.reply) {   // refused by the checks: one more try, by line number
         const why = record.call.dropped, reply = decided.reply.slice(0, 1000);
         const again = await timed("Call", CALL_MODEL, () => decide(env, retryMessages(question, record.answer, passagesRead, why), CALL_MODEL));
         record.tokens += again.tokens;
-        const call = again.reply === null ? { dropped: `call failed: ${again.error}` } : checkCall(fromLines(again.reply, passagesRead), passagesRead);
+        const call = again.reply === null ? { dropped: `call failed: ${again.error}` } : checkCall(fromLines(again.reply, passagesRead), passagesRead, question);
         record.callRetry = { why, reply: again.reply && again.reply.slice(0, 1000), error: again.error, got: call.dropped || call.family };   // for the logs
         if (call.family && call.family !== "none") { record.call = call; decided = again; }
         else record.call = { dropped: call.dropped?.startsWith("call failed") ? call.dropped : why, reply };

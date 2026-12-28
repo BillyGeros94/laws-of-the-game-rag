@@ -18,9 +18,9 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, "src")
-from config import CANDIDATES, GRADE_POOL, QUERY_PREFIX, TOP_K  # noqa: E402
+from config import CANDIDATES, QUERY_PREFIX, TOP_K  # noqa: E402
 from lexical import correct_spelling, expand, rrf, terms  # noqa: E402
-from retrieve import breadcrumb, distinct, get_corpus, get_model  # noqa: E402
+from retrieve import breadcrumb, distinct, get_corpus, get_model, grade_pool  # noqa: E402
 
 OUT = Path("tests/parity/fixtures.json")
 
@@ -90,7 +90,7 @@ def main():
             "keyword_order": keyword_order[:CANDIDATES],
             "candidates": candidates,
             "hybrid": distinct(candidates, chunks, TOP_K),
-            "pool": candidates[:GRADE_POOL],
+            "pool": grade_pool(candidates, chunks),
             "dense": distinct(dense_only, chunks, TOP_K),
         })
 

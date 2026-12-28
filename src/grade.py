@@ -36,6 +36,11 @@ Score every passage:
 - People ask in everyday words; the Laws use their own terms (a dive is simulation, being
   booked is a caution, being sent off is a sending-off, the ref or a linesman is a match
   official). Grade by meaning, not by shared words.
+- When the question is whether something is a foul, a handball or a penalty, the passage that says what makes it
+  an offence is a 3: careless, reckless or excessive force for a push, trip, charge or any other contact between
+  players; the handball definition for a ball on the hand or arm; the holding advice for shirt pulling.
+- When it asks about a card, also give 3 to a list of cautions or sending-off offences that names the act.
+- When it asks how a referee should judge or whether referees may differ, the passage on the referee's opinion is a 3.
 - A question may need two rules (for example what happens, and how play restarts): give 3 to
   a passage for each.
 - Grade only what each passage says. Do not use your own knowledge of the Laws to fill gaps.
