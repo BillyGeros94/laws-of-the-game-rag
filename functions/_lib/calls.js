@@ -2,6 +2,8 @@
 // retrieved passage that support it. A model of its own reads the finished answer and names the call;
 // the back end then checks it and drops any call it cannot prove. The answer itself is untouched.
 
+import { attackerFouls } from "./moments.js";
+
 // Each family's possible calls, and the Laws a supporting passage may come from. Passages outside
 // the numbered Laws (glossary, practical guidelines, Law changes, VAR protocol, circulars, trials)
 // may support any family.
@@ -54,6 +56,8 @@ Rules:
 - Name the decision the question asks about. If it asks whether a goal counts, the call is "Goal" or "No goal", even when the answer also gives the free kick that follows.
 - Offside questions stay in the offside family, also when they ask about a goal. "Onside" means the attacker was not in an offside position. When the attacker was in an offside position but is not penalised, the call is "Offside position, no offence".
 - A player sent off for a second yellow card is "Second yellow, then red", not "Red".
+- Whether there is still time for a penalty kick to be taken, or for play to go on, is a question about time: {"family": "none"}.
+- When a goal does not count because the whistle had ended the half, quote the line that says the whistle is needed to stop play at the end of each half, not the one about a penalty kick.
 - "No retake" is a penalty kick that was not scored and is not taken again.
 - Pick the family the question is about. When the question is about denying a goal or an obvious goal-scoring opportunity, the family is dogso, not cards. A free kick given for an offence belongs to fouls.
 - "source" is the number of the passage that states the decision. "quote" is copied exactly, word for word, from that passage: the shortest part of one sentence that states the decision, ${MIN_QUOTE_WORDS} to ${ASK_QUOTE_WORDS} words, with no changes and no "...". Copy it from the passage, never from the answer, which may use its own words.
@@ -196,6 +200,9 @@ function tableQuote(quote, text) {
   return false;
 }
 
+// A line about how long the match goes on proves nothing about a foul.
+const ABOUT_TIME = /\badditional time\b|\bhalf is extended\b/i;
+
 // One outcome checked against the sources: {why} when it fails, else {quote, call} (the exact
 // quote, and the call's name in this family).
 function problem(family, outcome, sources) {
@@ -212,6 +219,7 @@ function problem(family, outcome, sources) {
   if (!quoteIn(quote, src.text) && !listQuote(quote, src.text) && !tableQuote(quote, src.text)) {
     return { why: `quote is not in source ${n}` };
   }
+  if (family === "fouls" && ABOUT_TIME.test(quote)) return { why: "the quote is about time, not about a foul" };
   const law = lawNumber(src.section);
   if (law !== null && !f.laws.includes(law)) return { why: `a ${family} call cannot rest on Law ${law}` };
   return { quote, call: family === "offside" ? offsideName(call, quote) : call };
@@ -238,13 +246,23 @@ function outcome(o, quote, call = o.call) {
     ...(o.condition ? { condition: String(o.condition).trim().slice(0, 120) } : {}) };
 }
 
+// An answer that opens with "It depends": one decision next to it would contradict it.
+const OPENS_DEPENDS = /^\W*(?:(?:decision|answer)\W*)?it depends\b/i;
+
 // The model's reply, checked. Returns
 //   {family: "none"}                                    no decision to show
 //   {family, call, source, quote}                       a proven call
 //   {family, depends: [{call, condition, source, quote}, ...]}
 //   {dropped: reason}                                   unusable or unproven: nothing is shown
-export function checkCall(reply, sources, question = "") {
+export function checkCall(reply, sources, question = "", answer = "") {
   const checked = checkReply(reply, sources);
+  if (checked.call && OPENS_DEPENDS.test(answer)) {
+    return { dropped: 'the answer says it depends, so give each outcome under "depends", not one decision' };
+  }
+  // a foul by the team that attacks that goal is never a penalty
+  if (attackerFouls(question) && [checked, ...(checked.depends || [])].some((o) => o.call === "Penalty")) {
+    return { dropped: "the foul is by a player of the team that attacks that goal, so it cannot be a penalty" };
+  }
   // the question itself puts the player in an offside position: he is not "Onside"
   return checked.family === "offside" && checked.call === "Onside" && /(?<!not )\bin an offside position\b/i.test(question)
     ? { ...checked, call: "Offside position, no offence" } : checked;

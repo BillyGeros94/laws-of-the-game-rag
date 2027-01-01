@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { breadcrumb } from "../../functions/_lib/search.js";
-import { GRADE_PROMPT, SYSTEM_PROMPT, answerMessages, gradeMessages, isRefusal, normalizeCitations, parseScores }
+import { GRADE_PROMPT, SYSTEM_PROMPT, answerMessages, explained, gradeMessages, judgeNote, ownPart, isRefusal, normalizeCitations, parseScores }
   from "../../functions/_lib/rag.js";
 
 const root = new URL("../../", import.meta.url);
@@ -34,6 +34,10 @@ test("answer messages match for every parity question", () => {
 
 test("grader replies are parsed the same way", () => {
   for (const [reply, n, expected] of fx.parse) assert.deepEqual(parseScores(reply, n), expected, `${reply} (${n})`);
+});
+
+test("everyday words are explained, and the instructions fit the question, the same way", () => {
+  for (const [q, words, note, part] of fx.sayings) { assert.equal(explained(q), words, q); assert.equal(judgeNote(q), note, q); assert.equal(ownPart(q), part, q); }
 });
 
 test("refusals and citation marks are handled the same way", () => {

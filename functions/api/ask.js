@@ -113,7 +113,8 @@ export function publicRecord(r) {
 const callFailed = (r) => Boolean(r.call?.dropped?.startsWith("call failed"));
 function noteOf(r) {
   if (r.finish === "length") return "This answer reached its length limit and stops early.";
-  if (!r.graded && !r.gate) return "The ranking step was unavailable, so check this answer against its sources.";
+  if (!r.graded && r.refused) return "The ranking step was unavailable, so the right rule may have been missed. Try again in a few minutes.";
+  if (!r.graded) return "The ranking step was unavailable, so check this answer against its sources.";
   if (callFailed(r)) return "The referee's call is unavailable right now.";
   return null;
 }

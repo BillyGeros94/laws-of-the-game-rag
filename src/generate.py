@@ -7,6 +7,7 @@ from openai import OpenAI
 
 from config import (LLM_API_KEY_ENV, LLM_BASE_URL, LLM_MODEL, LLM_TEMPERATURE,
                     MAX_ANSWER_TOKENS, REFUSAL)
+from moments import after_time, attacker_fouls, indirect_goal
 from retrieve import pages
 
 SYSTEM_PROMPT = f"""You are a football referee assistant specializing in the IFAB Laws of the Game.
@@ -152,19 +153,75 @@ def format_source(number, hit):
     return f"{header}\n{hit.get('context') or hit['text']}"
 
 
+PENALTY_LINE = "- An offence punished by a direct free kick is a penalty when the offender commits it inside his own penalty area; nothing more is needed, so do not write that the sources lack it. While a corner or free kick \"comes in\", it has been taken and the ball is in play, and the players are in front of the goal, inside the penalty area, unless the question says otherwise: where the kick is taken from does not matter. An attacker's offence against a defender or the goalkeeper is never a penalty: it is a free kick to the defending team, and no goal-scoring opportunity was denied."
+
 # Said again after the question, where the model heeds it most: a judgement call is not a yes or a no.
-JUDGE_NOTE = """Before you write, check:
+JUDGE_NOTE = f"""Before you write, check:
 - Does the question ask whether something is a foul, a handball, a penalty or a card? Find the test in the sources (careless, reckless or using excessive force; deliberate or unnaturally bigger; and so on) and see whether the facts given settle it. The question's own words ("handles the ball", "hands on his back", "goes down", "arms up") only say what touched what. A hand on an opponent's back is a possible push, not holding.
 - What the question leaves out is not a no: if it does not say how the arm was held or how hard the contact was, that is not settled. Name the offence that fits the act: holding is done with the hands or arms only. When it is a foul in every case and only the card is open, say that it is a foul and that the card depends. When the fouled player was going towards goal, the card also depends on whether an obvious goal-scoring opportunity was denied: go through what the sources say must be considered. A tackle that trips may or may not have been an attempt to play the ball; if the question does not say, give both.
 - Not settled: begin with exactly "**Decision:** It depends on what the referee sees." Then say when it is an offence and when it is not, what the referee has to weigh, and what the question or the sources leave open about these facts. Explain it plainly; do not write that referees may decide it differently. Never begin with yes or no.
 - Offside: being in an offside position is not enough. When the question does not say whether the player blocked an opponent's view or affected an opponent, that is not settled, so it depends on that.
 - Settled by the facts given, or a question about a rule: give that answer to the question as it was asked (to "does it count?", a goal that stands is a yes), without "it depends" and without a "Referee judgment" part. A card is settled when a list of cautionable or sending-off offences in the sources names this very act. Careless, reckless and excessive force grade a challenge on an opponent, not a hand on the ball.
-- An offence punished by a direct free kick is a penalty when the offender commits it inside his own penalty area; nothing more is needed, so do not write that the sources lack it. While a corner or free kick "comes in", it has been taken and the ball is in play, and the players are in front of the goal, inside the penalty area, unless the question says otherwise: where the kick is taken from does not matter."""
+{PENALTY_LINE}
+- Work out who "we", "they" and "he" are, and which team each rule speaks about. If our team has fewer players, "they" are the team with more.
+- Open with the answer for an ordinary match. An exception that only some competitions allow comes after it ("No, unless ..."). When something is allowed up to a certain moment, open with yes and say until when. When the rule differs before and after play restarts, give both.
+- Asked whether something is "always" or "automatically" an offence when a test decides it: say that it is not automatic, and that a fair challenge is no offence."""
+
+
+# Moments that code recognises (moments.py): what the Laws make of each is the last part of the instructions, where the model
+# heeds it most. Next to the question it was passed over, and the general line about penalties followed instead.
+OWN_PARTS = [
+    (attacker_fouls, """- The player who fouls here attacks this goal. So he is not inside his own penalty area: it is the other team's. The penalty rule is only for an
+  offence inside the offender's own penalty area, so a penalty is not possible here, for either team. Do not mention one.
+- When it is a foul: a direct free kick to the team that defends this goal, and a goal that follows does not count. The advantage rule is for
+  the team that was fouled, so it cannot make this goal count. When it is a fair challenge: play goes on, and a goal counts.
+- The source with the direct free kick offences is enough to decide this."""),
+    (after_time, """- Time is up, and the half goes on only for this penalty kick. The source on additional time for a penalty kick says when such a kick is over: as
+  soon as the ball stops, goes out of play or is played by any player other than the defending goalkeeper, the kicker included.
+- So a goal that a player scores from a rebound does not count: asked about one, open with "No". A kick that goes in directly, or off the
+  goalkeeper, a post or the crossbar, counts."""),
+    (indirect_goal, """- "Directly" in the rule for an indirect free kick means that no other player touches the ball on its way into the goal. Then it is no goal, and the
+  source gives the restart.
+- Once any other player has touched it on the way, the goalkeeper or a defender included, it does not go in directly: the goal counts."""),
+]
+
+
+def own_part(question):
+    return "".join(f"\n\nThis question\n{part}" for fits, part in OWN_PARTS if fits(question))
+
+
+def judge_note(question):
+    """In the first two moments the general line about penalties would say something else: it is left out."""
+    if attacker_fouls(question) or after_time(question):
+        return JUDGE_NOTE.replace(PENALTY_LINE + "\n", "")
+    return JUDGE_NOTE
 
 
 # Everyday words that the model takes the wrong way, explained next to the question.
 SAYINGS = [(re.compile(r"\b(?:catch(?:es|ing)?|caught|clip(?:s|ped)?)\b[^.?!]*\b(?:ankle|foot|feet|leg|shin|heel|calf|knee)s?\b", re.I),
-            "In football, catching or clipping a player's ankle, foot or leg means hitting it with the boot in a challenge: a kick or a trip. No hands are involved, so it is not holding.")]
+            "In football, catching or clipping a player's ankle, foot or leg means hitting it with the boot in a challenge: a kick or a trip. No hands are involved, so it is not holding."),
+           (re.compile(r"\b(?:shield(?:s|ed|ing)?\b[^.?!]*\bball|(?:body|himself|herself) between\b[^.?!]*\bball)\b", re.I),
+            "Shielding is standing between an opponent and the ball while the ball is in play. Letting it run out for a goal kick or a throw-in means that it is still rolling and close to the player: it is within playing distance unless the question says that it is far away."),
+           (re.compile(r"\b(?:(?:go|goes|going|went|jump|jumps|jumping|jumped|rise|rises|rising|rose|leap|leaps|leaping|leapt) (?:up )?(?:for|to) (?:a|an|the|win) ?(?:\w+ )?(?:header|cross|ball|corner)|aerial (?:duel|challenge))\b", re.I),
+            "Players who go up for a header or a high ball are challenging for the ball, so a rule for contact 'when not challenging for the ball' does not fit."),
+           (re.compile(r"\bboard\b[^.?!]*\bminutes?\b", re.I),
+            "The board is the one the fourth official holds up to show the additional time."),
+           (re.compile(r"\b(?:ten|nine|eight|10|9|8)(?: men| players)?\b[^?]*\b(?:pens|penalties|shoot-?out)\b|\b(?:pens|penalties|shoot-?out)\b[^?]*\b(?:ten|nine|eight|10|9|8)(?: men| players)?\b", re.I),
+            "The two teams have different numbers of players, and the rule asks something of one of them. Open by saying which team must act and what it must do, then what the other team does."),
+           (re.compile(r"\b(?:subbed|taken|came|brought|hauled) off\b[^.]*[.?!]?[^.]*\bback\b", re.I),
+            "Open with the answer for an ordinary match, where return substitutions are not used; the competitions that use them come after it as the exception."),
+           (re.compile(r"\b(?:free[- ]kicks?\b[^.?!]*\bquick(?:ly)?|quick(?:ly)?\b[^.?!]*\bfree[- ]kicks?)\b", re.I),
+            "Say also what changes if the referee has told the kicker to wait for the whistle, when a source covers it."),
+           (re.compile(r"\btunnel\b", re.I),
+            "The tunnel is off the field of play."),
+           (re.compile(r"\b(?:blows?|blew|whistle)\b[^.?!]*\b(?:full|half)[- ]time|\b(?:full|half)[- ]time whistle\b|\bfinal whistle (?:goes|went|blows|blew)\b", re.I),
+            "The whistle for the end of a half stops play at that moment. The sources give one case in which the half goes on after it: a penalty kick."),
+           (re.compile(r"\bclimb(?:s|ed|ing)?\b[^.?!]*\b(?:him|opponent|player|(?:keeper|goalkeeper|goalie|defender|centre[- ](?:half|back)|full[- ]back)|(?:striker|forward|attacker|winger|centre[- ]forward|number (?:nine|ten|9|10)))s?\b", re.I),
+            "Climbing on an opponent means jumping or leaning on him to reach the ball: it may be jumping at him, pushing him or charging him, judged by whether it was careless, reckless or used excessive force. It is not holding."),
+           (re.compile(r"\b(?:at|from|on) (?:a|the|our|their) corner\b", re.I),
+            "The corner has been taken and the ball is in play, unless the question says that it happened before the kick."),
+           (re.compile(r"\b(?:away goals?|on aggregate|two legs|two-leg(?:ged)?)\b", re.I),
+            "The Laws do not make away goals count double: they allow a competition to choose that rule, extra time or penalties. Open by saying that it depends on the competition's rules, then name the ways the Laws allow.")]
 
 
 def explained(question):
@@ -175,8 +232,8 @@ def build_messages(question, hits):
     """The chat messages: the fixed instructions, then the sources and the question."""
     sources = "\n\n".join(format_source(i, hit) for i, hit in enumerate(hits, start=1))
     return [
-        {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": f"Sources:\n\n{sources}\n\nQuestion: {question}{explained(question)}\n\n{JUDGE_NOTE}"},
+        {"role": "system", "content": SYSTEM_PROMPT + own_part(question)},
+        {"role": "user", "content": f"Sources:\n\n{sources}\n\nQuestion: {question}{explained(question)}\n\n{judge_note(question)}"},
     ]
 
 

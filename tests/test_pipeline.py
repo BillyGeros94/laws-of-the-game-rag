@@ -6,6 +6,7 @@ Run from the project folder:  python -m unittest discover tests
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
@@ -159,9 +160,18 @@ class Generate(unittest.TestCase):
 
 
 class Gate(unittest.TestCase):
+    def test_a_busy_grader_turns_no_question_away(self):
+        import rag
+        far, graded = [{"distance": 0.9}, {"distance": 0.8}], [{"distance": 0.9, "grade": 0}]
+        for hits, mode, refused in ((far, "grade", False), (graded, "grade", True), (far, "hybrid", True), ([], "grade", True)):
+            with mock.patch.object(rag, "retrieve", return_value=hits), \
+                 mock.patch.object(rag, "generate", return_value={"answer": "A goal [1]."}):
+                self.assertEqual(rag.answer("Is it a goal?", mode=mode)["refused"], refused, (hits, mode))
+
     def test_distance_gate_uses_the_closest_hit(self):
         self.assertFalse(gate_refuses([{"distance": 0.5}, {"distance": 0.1}]))
         self.assertTrue(gate_refuses([{"distance": 0.5}, {"distance": 0.6}]))
+        self.assertFalse(gate_refuses([{"distance": 0.5}, {"distance": 0.6, "said": True}]))
         self.assertTrue(gate_refuses([]))
 
 

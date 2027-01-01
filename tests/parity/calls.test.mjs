@@ -225,3 +225,16 @@ test("a player the question puts in an offside position is not called Onside", (
   assert.equal(checkCall(reply, sources, "A player in an offside position ducks. Goal?").call, "Offside position, no offence");
   assert.equal(checkCall(reply, sources, "He was not in an offside position. Goal?").call, checkCall(reply, sources).call);
 });
+
+test("a line about time proves no foul call", () => {
+  const text = "Additional time is allowed for a penalty kick to be taken and completed at the end of each half of the match or extra time.";
+  const law14 = [{ n: 1, section: "Law 14  |  The Penalty Kick", location: "Law 14", text }];
+  assert.match(checkCall({ family: "fouls", call: "No foul, play on", source: 1, quote: text }, law14).dropped, /about time/);
+});
+
+test("an answer that opens with it depends gets no single decision", () => {
+  const one = { family: "cards", call: "Red", source: 1, quote: q12 };
+  assert.match(checkCall(one, sources, "", "**Decision:** It depends on what the referee sees.").dropped, /it depends/);
+  assert.equal(checkCall(one, sources, "", "**Decision:** Red card. It depends on nothing else.").call, "Red");
+  assert.equal(checkCall(one, sources).call, "Red");
+});

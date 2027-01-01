@@ -13,6 +13,7 @@ search is needed. Chroma is only the store the chunks and their vectors are read
 import re
 import sys
 from functools import lru_cache
+from types import SimpleNamespace
 
 import chromadb
 import numpy as np
@@ -22,6 +23,7 @@ from config import (CANDIDATES, COLLECTION, GRADE_MIN, GRADE_POOL, INDEX_DIR, MA
                     MODEL_NAME, QUERY_PREFIX, RETRIEVAL_MODE, TOP_K)
 from grade import grade
 from lexical import BM25, correct_spelling, expand, rrf, terms, words
+from moments import attacker_fouls, indirect_goal
 
 MODES = ("dense", "hybrid", "grade")
 
@@ -99,6 +101,66 @@ PENALTY_RULE = "if a player commits a direct free kick offence inside their pena
 CHANCE_RULE = "distance between the offence and the goal"
 
 
+# What the question says, and the rule that goes with it, wherever the search ranked it: people describe
+# these moments in words the Laws do not use ("the board said five", "a fight in the tunnel").
+SAID_RULES = [
+    # After the match: the referee's authority to show cards ends when he leaves the field.
+    (re.compile(r"\b(?:tunnel|(?:after|since) (?:the )?(?:final whistle|full[- ]?time|(?:match|game) (?:is|was|has|had)? ?(?:over|ended|finished|end)|(?:match|game)\b))", re.I),
+     "until leaving the field of play after the match ends (including penalties (penalty shoot-out) )"),
+    # Added time: the board shows the least there will be.
+    (re.compile(r"\b(?:board (?:said|says|showed|shows|goes up|went up)|(?:added|stoppage|injury|additional)[- ]time|minutes (?:added|more|extra))\b", re.I),
+     "The additional time may be increased by the referee but not reduced"),
+    # A free kick taken quickly, or the whistle for it: the referee may tell the kicker to wait.
+    (re.compile(r"\b(?:free[- ]kicks?\b[^.?!]*\b(?:quick(?:ly)?|whistle)|(?:quick|quickly|whistle|wall)\b[^.?!]*\bfree[- ]kicks?)\b", re.I),
+     "must clearly inform the attacking player(s) to wait for the whistle"),
+    # The whistle that ends a half stops play; only a penalty kick extends it.
+    (re.compile(r"\b(?:(?:blows?|blew|blown|whistle)\b[^.?!]*\b(?:full|half)[- ]time|(?:full|half)[- ]time whistle|final whistle (?:goes|went|blows|blew))\b", re.I),
+     "if the match is suspended or abandoned"),
+    (re.compile(r"\b(?:(?:blows?|blew|blown|whistle)\b[^.?!]*\b(?:full|half)[- ]time|(?:full|half)[- ]time whistle|final whistle (?:goes|went|blows|blew))\b", re.I),
+     "the half is extended until the penalty kick is completed"),
+    # An arm in the face: the test for a challenge, whatever list of red cards the search found.
+    (re.compile(r"\b(?:(?:elbow|forearm|arm|hand|fist)(?:s|ed|ing)?\b[^.?!]*\b(?:in|on|to|into|across|over)\b[^.?!]*\b(?:face|mouth|nose|jaw|chin|eye|head|throat|neck)|(?:face|mouth|nose|jaw|chin|eye|head|throat|neck)\b[^.?!]*\b(?:with|by)\b[^.?!]*\b(?:elbow|forearm|arm|hand|fist))s?\b", re.I),
+     "considered by the referee to be careless"),
+    (re.compile(r"\b(?:(?:elbow|forearm|arm|hand|fist)(?:s|ed|ing)?\b[^.?!]*\b(?:in|on|to|into|across|over)\b[^.?!]*\b(?:face|mouth|nose|jaw|chin|eye|head|throat|neck)|(?:face|mouth|nose|jaw|chin|eye|head|throat|neck)\b[^.?!]*\b(?:with|by)\b[^.?!]*\b(?:elbow|forearm|arm|hand|fist))s?\b", re.I),
+     "must be sanctioned as serious foul play"),
+    # A tie over two legs: how a winner is found is the competition's choice.
+    (re.compile(r"\b(?:away goals?|on aggregate|two legs|two-leg(?:ged)?)\b", re.I),
+     "away goals rule"),
+    # A penalty kick and the end of time, or its rebound: when the kick is over, and who may play the ball next. An offence
+    # before the kick (in the area too early, the keeper off his line) has a rule of its own, which this one would blur.
+    (re.compile(r"^(?![\s\S]*\bshoot-?out\b)(?=[\s\S]*\b(?:penalt(?:y|ies)|pens?|spot[- ]kicks?)\b)(?:(?=[\s\S]*\b(?:last (?:kick|thing|touch|action)|time(?:'s| is| was)? (?:up|over)|(?:half|full|extra|added|stoppage|injury|additional)[- ]time|9\d(?:th|st|nd|rd)? min(?:ute)?s?|end of (?:the )?(?:half|match|game))\b)|(?![\s\S]*\b(?:too (?:early|soon)|encroach\w*|off (?:his|her|the|their) (?:goal[- ]?)?line)\b)(?=[\s\S]*\b(?:rebounds?|parr(?:y|ies|ied)|(?:hits?|off|strikes?) the (?:post|bar|crossbar|woodwork))\b))", re.I),
+     "Additional time is allowed for a penalty kick to be taken and completed"),
+    # A hand on the ball and a card: the cautions for stopping an attack or a goal with it.
+    (re.compile(r"^(?![\s\S]*\b(?:face|mouth|nose|jaw|chin|eye|head|throat|neck)s?\b)(?=[\s\S]*\b(?:cards?|yellow|red|book(?:ed|ing|able)?|caution(?:ed)?|sent off|sending off)\b)(?=[\s\S]*\b(?:hand-?ball\b|handl(?:es?|ed|ing)\b|(?:hands?|arms?)\b[^.?!]*\b(?:ball|pass|shot|cross|attack|counter|goal(?![- ]kick))\b|(?:ball|pass|shot|cross|attack|counter|goal(?![- ]kick))\b[^.?!]*\b(?:hands?|arms?)\b))", re.I),
+     "handles the ball to interfere with or stop a promising attack"),
+    # An indirect free kick that ends in the goal: it counts once the ball has touched another player.
+    (SimpleNamespace(search=indirect_goal),
+     "the ball touches another player, goes out of play or it is clear that a goal cannot be scored directly"),
+    (SimpleNamespace(search=indirect_goal),
+     "if an indirect free kick is kicked directly into the opponents"),
+    # An attacker fouls the goalkeeper or a defender: the offences that are a direct free kick, and that a penalty is only
+    # for one inside the offender's own penalty area.
+    (SimpleNamespace(search=attacker_fouls), JUDGEMENT[0]),
+    (SimpleNamespace(search=attacker_fouls), PENALTY_RULE),
+]
+# An arm in the face is violent conduct only when the ball is not being challenged for. Otherwise the
+# test for a challenge applies, so the two are always read together.
+VIOLENT = "when not challenging for the ball, deliberately strikes"
+SERIOUS = "must be sanctioned as serious foul play"
+
+
+def said_rules(question, chunks):
+    """The SAID_RULES passages that go with the question."""
+    found = [next((i for i, c in enumerate(chunks) if rule in c["text"]), None)
+             for said, rule in SAID_RULES if said.search(question or "")]
+    return [i for i in found if i is not None]
+
+
+def with_said_rules(order, question, chunks):
+    """The search's own order, for when the grader kept nothing or did not answer, with the SAID_RULES passages after it."""
+    return distinct(order + said_rules(question, chunks), chunks, MAX_SOURCES)
+
+
 def always_read(question, pool, kept, chunks):
     wanted = [CAUTION_LIST] if ASKS_CARD.search(question or "") else []
     if any(JUDGEMENT[2] in chunks[i]["text"] for i in kept):
@@ -110,7 +172,10 @@ def always_read(question, pool, kept, chunks):
         found.append(anywhere(PENALTY_RULE))
     if contact and ASKS_CARD.search(question or "") and TOWARDS_GOAL.search(question):
         found.append(anywhere(CHANCE_RULE))
-    return [i for i in found if i is not None and i not in kept]
+    if any(VIOLENT in chunks[i]["text"] for i in kept):
+        found += [anywhere(JUDGEMENT[0]), anywhere(SERIOUS)]
+    found += said_rules(question, chunks)
+    return [i for i in dict.fromkeys(found) if i is not None and i not in kept]
 
 
 def grade_pool(candidates, chunks):
@@ -126,7 +191,9 @@ def with_search_top(graded, candidates, chunks, needed=()):
     them out: it sometimes gives 0 to the passage that states the rule. The needed passages
     (always_read) come before those. At most MAX_SOURCES."""
     contexts = {chunks[i].get("context") or chunks[i]["text"] for i in graded}
-    needed = [i for i in needed if (chunks[i].get("context") or chunks[i]["text"]) not in contexts]
+    # no text twice, and always room for the best graded passages
+    needed = distinct([i for i in needed if (chunks[i].get("context") or chunks[i]["text"]) not in contexts],
+                      chunks, MAX_SOURCES - 2)
     contexts |= {chunks[i].get("context") or chunks[i]["text"] for i in needed}
     missing = [i for i in distinct(candidates, chunks, SEARCH_KEEP)
                if (chunks[i].get("context") or chunks[i]["text"]) not in contexts]
@@ -188,10 +255,16 @@ def retrieve(question, k=TOP_K, mode=RETRIEVAL_MODE):
                 if kept:
                     best = distinct(kept, chunks, MAX_SOURCES)
                     order = with_search_top(best, candidates, chunks, always_read(question, pool, best, chunks))
+                else:
+                    order = with_said_rules(order, question, chunks)
+            else:
+                order = with_said_rules(order, question, chunks)
 
-    hits = []
+    hits, said = [], set(said_rules(question, chunks)) if mode == "grade" else set()
     for i in order:
         hit = {**chunks[i], "distance": float(distances[i])}
+        if i in said:
+            hit["said"] = True   # the question's own words call for this rule: the gate lets it through
         if i in grades:
             hit["grade"] = grades[i]
         hits.append(hit)

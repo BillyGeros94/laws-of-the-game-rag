@@ -6,6 +6,7 @@ import { register } from "node:module";
 register("./bundler_hooks.mjs", import.meta.url);
 const { onRequestPost } = await import("../../functions/api/ask.js");
 const { corpus } = await import("../../functions/_lib/engine.js");
+const { REFUSAL } = await import("../../functions/_lib/rag.js");
 
 const vector = Array.from(corpus.vectors.subarray(0, 384));
 const reply = (content) => Response.json({ choices: [{ message: { content }, finish_reason: "stop" }], usage: { total_tokens: 1 } });
@@ -25,10 +26,10 @@ globalThis.fetch = async (url, init) => {
 };
 
 let visitor = 0;
-async function ask({ put = async () => {}, ...models } = {}) {
+async function ask({ put = async () => {}, near = true, ...models } = {}) {
   Object.assign(groq, { grade: null, answer: null, call: null }, models);
   const puts = [], log = [];
-  const env = { GROQ_API_KEY: "x", TURNSTILE_SECRET: "x", AI: { run: async () => ({ data: [vector] }) },
+  const env = { GROQ_API_KEY: "x", TURNSTILE_SECRET: "x", AI: { run: async () => ({ data: [near ? vector : vector.map((x) => -x)] }) },
     ANSWERS: { get: async () => null, put: async (...a) => { if (a[0].startsWith("day:")) return; log.push("put"); await put(...a); puts.push(a); } } };
   const request = new Request("https://x/api/ask", { method: "POST",
     headers: { "content-type": "application/json", "cf-connecting-ip": `10.0.0.${++visitor}` },
@@ -75,6 +76,21 @@ test("the day's limit gives the real waiting time", async () => {
 test("ranking unavailable: the answer says so and is not stored", async () => {
   const { done, puts } = await ask({ grade: () => busy() });
   assert.match(done.note, /ranking step/); assert.equal(puts.length, 0);
+});
+
+test("no passage is close: refused when the grader agrees, left to the answer model when it is busy", async () => {
+  let asked = 0;
+  const answer = () => { asked++; return whole(); };
+  const none = () => reply(JSON.stringify({ scores: Object.fromEntries(Array.from({ length: 20 }, (_, i) => [i + 1, 0])) }));
+  const turned = await ask({ near: false, grade: none, answer });
+  assert.equal(turned.done.refused, true); assert.equal(asked, 0); assert.equal(turned.done.note, null);
+  const { done, puts } = await ask({ near: false, grade: () => busy(), answer });
+  assert.equal(done.refused, false); assert.equal(asked, 1); assert.match(done.note, /check this answer/); assert.equal(puts.length, 0);
+});
+
+test("a refusal without the ranking says that the rule may have been missed", async () => {
+  const { done, puts } = await ask({ grade: () => busy(), answer: () => stream([piece(REFUSAL), piece("", "stop"), "data: [DONE]\n\n"]) });
+  assert.equal(done.refused, true); assert.match(done.note, /may have been missed/); assert.equal(puts.length, 0);
 });
 
 test("the call unavailable: the answer says so and is not stored", async () => {

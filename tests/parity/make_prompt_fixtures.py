@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, "src")
 from config import TOP_K  # noqa: E402
-from generate import SYSTEM_PROMPT, build_messages, is_refusal, normalize_citations  # noqa: E402
+from generate import SYSTEM_PROMPT, build_messages, explained, is_refusal, judge_note, own_part, normalize_citations  # noqa: E402
 from grade import GRADE_PROMPT, format_passages, parse_scores  # noqa: E402
 from retrieve import breadcrumb, get_corpus  # noqa: E402
 
@@ -50,10 +50,13 @@ def main():
     cites = ["See 【1】 and 【2†L4-L9】 and 【3†source】.", "No marks [1].", "【12】【x】【4†】"]
     citations = [[t, normalize_citations(t)] for t in cites]
 
+    moments = json.loads(Path("tests/parity/moments.json").read_text(encoding="utf-8"))
+    sayings = [[q, explained(q), judge_note(q), own_part(q)] for m in moments.values() for q in m["fits"] + m["does_not"]]
+
     OUT.write_text(json.dumps({
         "grade_prompt": GRADE_PROMPT, "system_prompt": SYSTEM_PROMPT, "examples": examples,
         "parse": [[r, n, None if s is None else [s[p] for p in range(n)]] for r, n, s in parse],
-        "refusals": refusals, "citations": citations,
+        "refusals": refusals, "citations": citations, "sayings": sayings,
     }, ensure_ascii=False), encoding="utf-8")
     print(f"{len(examples)} examples, {len(parse)} parse cases, {len(refusals)} refusal cases written to {OUT}")
 

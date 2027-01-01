@@ -11,13 +11,14 @@ from retrieve import pages, retrieve
 def gate_refuses(hits):
     """True when nothing retrieved is close enough to the question to be worth answering from.
 
-    A passage graded GRADE_MIN or more always passes: the grader found something relevant.
+    A passage graded GRADE_MIN or more always passes: the grader found something relevant. So does a
+    rule that the question's own words call for (retrieve.SAID_RULES).
     Otherwise the grader is not trusted to refuse, and the closest passage must be within
     MAX_TOP1_DISTANCE (the closest of the hits, since after fusion the first hit is not
     necessarily the closest)."""
     if not hits:
         return True
-    if hits[0].get("grade", -1) >= GRADE_MIN:
+    if hits[0].get("grade", -1) >= GRADE_MIN or any(h.get("said") for h in hits):
         return False
     return MAX_TOP1_DISTANCE is not None and min(h["distance"] for h in hits) > MAX_TOP1_DISTANCE
 
@@ -29,8 +30,11 @@ def answer(question, k=TOP_K, mode=RETRIEVAL_MODE):
     result = {"question": question, "answer": "", "refused": False, "hits": hits,
               "finish_reason": None, "prompt_tokens": 0, "completion_tokens": 0}
 
-    # Nothing retrieved is anywhere near the question: refuse without spending a model call.
-    if gate_refuses(hits):
+    # Nothing retrieved is anywhere near the question: refuse without spending a model call. Only when the grader has
+    # answered: without it the distance alone turns away everyday wordings, and the answer model refuses what its
+    # sources do not cover.
+    busy = mode == "grade" and bool(hits) and not any("grade" in h for h in hits)
+    if not busy and gate_refuses(hits):
         result.update(refused=True, answer=REFUSAL)
         return result
 

@@ -6,6 +6,7 @@
 // returns the hybrid order and the pool the grader is shown.
 
 import { KNOWN_WORDS } from "./known_words.js";
+import { attackerFouls, indirectGoal } from "./moments.js";
 
 export const CONFIG = {
   TOP_K: 4,          // passages dense and hybrid mode return (grade mode's fallback)
@@ -2825,6 +2826,54 @@ export const CAUTION_LIST = "different circumstances when a player must be cauti
 const TOWARDS_GOAL = /\b(?:goal|last (?:man|defender)|clear|through)\b/i;
 export const PENALTY_RULE = "if a player commits a direct free kick offence inside their penalty area";
 export const CHANCE_RULE = "distance between the offence and the goal";
+// What the question says, and the rule that goes with it, wherever the search ranked it: people describe
+// these moments in words the Laws do not use ("the board said five", "a fight in the tunnel").
+export const SAID_RULES = [
+  // After the match: the referee's authority to show cards ends when he leaves the field.
+  [/\b(?:tunnel|(?:after|since) (?:the )?(?:final whistle|full[- ]?time|(?:match|game) (?:is|was|has|had)? ?(?:over|ended|finished|end)|(?:match|game)\b))/i,
+    "until leaving the field of play after the match ends (including penalties (penalty shoot-out) )"],
+  // Added time: the board shows the least there will be.
+  [/\b(?:board (?:said|says|showed|shows|goes up|went up)|(?:added|stoppage|injury|additional)[- ]time|minutes (?:added|more|extra))\b/i,
+    "The additional time may be increased by the referee but not reduced"],
+  // A free kick taken quickly, or the whistle for it: the referee may tell the kicker to wait.
+  [/\b(?:free[- ]kicks?\b[^.?!]*\b(?:quick(?:ly)?|whistle)|(?:quick|quickly|whistle|wall)\b[^.?!]*\bfree[- ]kicks?)\b/i,
+    "must clearly inform the attacking player(s) to wait for the whistle"],
+  // The whistle that ends a half stops play; only a penalty kick extends it.
+  [/\b(?:(?:blows?|blew|blown|whistle)\b[^.?!]*\b(?:full|half)[- ]time|(?:full|half)[- ]time whistle|final whistle (?:goes|went|blows|blew))\b/i,
+    "if the match is suspended or abandoned"],
+  [/\b(?:(?:blows?|blew|blown|whistle)\b[^.?!]*\b(?:full|half)[- ]time|(?:full|half)[- ]time whistle|final whistle (?:goes|went|blows|blew))\b/i,
+    "the half is extended until the penalty kick is completed"],
+  // An arm in the face: the test for a challenge, whatever list of red cards the search found.
+  [/\b(?:(?:elbow|forearm|arm|hand|fist)(?:s|ed|ing)?\b[^.?!]*\b(?:in|on|to|into|across|over)\b[^.?!]*\b(?:face|mouth|nose|jaw|chin|eye|head|throat|neck)|(?:face|mouth|nose|jaw|chin|eye|head|throat|neck)\b[^.?!]*\b(?:with|by)\b[^.?!]*\b(?:elbow|forearm|arm|hand|fist))s?\b/i,
+    "considered by the referee to be careless"],
+  [/\b(?:(?:elbow|forearm|arm|hand|fist)(?:s|ed|ing)?\b[^.?!]*\b(?:in|on|to|into|across|over)\b[^.?!]*\b(?:face|mouth|nose|jaw|chin|eye|head|throat|neck)|(?:face|mouth|nose|jaw|chin|eye|head|throat|neck)\b[^.?!]*\b(?:with|by)\b[^.?!]*\b(?:elbow|forearm|arm|hand|fist))s?\b/i,
+    "must be sanctioned as serious foul play"],
+  // A tie over two legs: how a winner is found is the competition's choice.
+  [/\b(?:away goals?|on aggregate|two legs|two-leg(?:ged)?)\b/i,
+    "away goals rule"],
+  // A penalty kick and the end of time, or its rebound: when the kick is over, and who may play the ball next. An offence
+  // before the kick (in the area too early, the keeper off his line) has a rule of its own, which this one would blur.
+  [/^(?![\s\S]*\bshoot-?out\b)(?=[\s\S]*\b(?:penalt(?:y|ies)|pens?|spot[- ]kicks?)\b)(?:(?=[\s\S]*\b(?:last (?:kick|thing|touch|action)|time(?:'s| is| was)? (?:up|over)|(?:half|full|extra|added|stoppage|injury|additional)[- ]time|9\d(?:th|st|nd|rd)? min(?:ute)?s?|end of (?:the )?(?:half|match|game))\b)|(?![\s\S]*\b(?:too (?:early|soon)|encroach\w*|off (?:his|her|the|their) (?:goal[- ]?)?line)\b)(?=[\s\S]*\b(?:rebounds?|parr(?:y|ies|ied)|(?:hits?|off|strikes?) the (?:post|bar|crossbar|woodwork))\b))/i,
+    "Additional time is allowed for a penalty kick to be taken and completed"],
+  // A hand on the ball and a card: the cautions for stopping an attack or a goal with it.
+  [/^(?![\s\S]*\b(?:face|mouth|nose|jaw|chin|eye|head|throat|neck)s?\b)(?=[\s\S]*\b(?:cards?|yellow|red|book(?:ed|ing|able)?|caution(?:ed)?|sent off|sending off)\b)(?=[\s\S]*\b(?:hand-?ball\b|handl(?:es?|ed|ing)\b|(?:hands?|arms?)\b[^.?!]*\b(?:ball|pass|shot|cross|attack|counter|goal(?![- ]kick))\b|(?:ball|pass|shot|cross|attack|counter|goal(?![- ]kick))\b[^.?!]*\b(?:hands?|arms?)\b))/i,
+    "handles the ball to interfere with or stop a promising attack"],
+  // An indirect free kick that ends in the goal: it counts once the ball has touched another player.
+  [{ test: indirectGoal },
+    "the ball touches another player, goes out of play or it is clear that a goal cannot be scored directly"],
+  [{ test: indirectGoal },
+    "if an indirect free kick is kicked directly into the opponents"],
+  // An attacker fouls the goalkeeper or a defender: the offences that are a direct free kick, and that a penalty is only
+  // for one inside the offender's own penalty area.
+  [{ test: attackerFouls }, JUDGEMENT[0]],
+  [{ test: attackerFouls }, PENALTY_RULE],
+];
+// An arm in the face is violent conduct only when the ball is not being challenged for. Otherwise the
+// test for a challenge applies, so the two are always read together.
+export const VIOLENT = "when not challenging for the ball, deliberately strikes";
+export const SERIOUS = "must be sanctioned as serious foul play";
+export const saidRules = (question, chunks) => SAID_RULES.filter(([said]) => said.test(question || ""))
+  .map(([, rule]) => chunks.findIndex((c) => c.text.includes(rule))).filter((i) => i >= 0);
 export function alwaysRead(question, pool, kept, chunks) {
   const holds = (i, phrase) => chunks[i].text.includes(phrase);
   const wanted = [];
@@ -2835,7 +2884,9 @@ export function alwaysRead(question, pool, kept, chunks) {
   const contact = kept.some((i) => holds(i, JUDGEMENT[0]));
   if (/\bpenalt/i.test(question || "") && (contact || kept.some((i) => holds(i, JUDGEMENT[1]) || holds(i, JUDGEMENT[2])))) found.push(anywhere(PENALTY_RULE));
   if (contact && ASKS_CARD.test(question || "") && TOWARDS_GOAL.test(question)) found.push(anywhere(CHANCE_RULE));
-  return found.filter((i) => i !== undefined && i >= 0 && !kept.includes(i));
+  if (kept.some((i) => holds(i, VIOLENT))) found.push(anywhere(JUDGEMENT[0]), anywhere(SERIOUS));
+  found.push(...saidRules(question, chunks));
+  return [...new Set(found)].filter((i) => i !== undefined && i >= 0 && !kept.includes(i));
 }
 
 // The passages the grader is shown: the search's best, then the judgement passages it missed.
@@ -2901,18 +2952,20 @@ export class Corpus {
   // Grade mode, given the grader's scores for the pool (index in pool -> 0..3), or null
   // when grading failed: the passages graded GRADE_MIN or more, best first, else the hybrid order.
   afterGrading(result, grades) {
-    if (!grades) return result.order;
-    const scored = result.pool.map((i, n) => [i, grades[n] ?? 0]);
+    const scored = result.pool.map((i, n) => [i, grades?.[n] ?? 0]);
     const kept = scored.filter(([, g]) => g >= CONFIG.GRADE_MIN)
       // best grade first; within a grade the Laws before the optional modifications, then search order
       .sort((x, y) => y[1] - x[1] || optional(this.chunks[x[0]]) - optional(this.chunks[y[0]]))
       .map(([i]) => i);
-    if (!kept.length) return result.order;
+    // nothing kept, or nothing graded: the search's own order, with the rules the question's words call for after it
+    if (!kept.length) return distinct([...result.order, ...saidRules(result.question, this.chunks)], this.chunks, CONFIG.MAX_SOURCES);
     // the grader sometimes gives 0 to the passage that states the rule: the search's best are added back
     const graded = distinct(kept, this.chunks, CONFIG.MAX_SOURCES);
     const context = (i) => this.chunks[i].context || this.chunks[i].text;
     const contexts = new Set(graded.map(context));
-    const needed = alwaysRead(result.question, result.pool, graded, this.chunks).filter((i) => !contexts.has(context(i)));
+    // no text twice, and always room for the best graded passages
+    const needed = distinct(alwaysRead(result.question, result.pool, graded, this.chunks).filter((i) => !contexts.has(context(i))),
+      this.chunks, CONFIG.MAX_SOURCES - 2);
     for (const i of needed) contexts.add(context(i));
     const missing = distinct(result.candidates, this.chunks, CONFIG.SEARCH_KEEP).filter((i) => !contexts.has(context(i)));
     // the needed rules take the place of the search's additions before that of a graded passage
@@ -2922,9 +2975,9 @@ export class Corpus {
   }
 
   // The refusal gate (src/rag.py gate_refuses).
-  gateRefuses(order, distances, topGrade = -1) {
+  gateRefuses(order, distances, topGrade = -1, said = []) {   // said: the rules the question's words call for
     if (!order.length) return true;
-    if (topGrade >= CONFIG.GRADE_MIN) return false;
+    if (topGrade >= CONFIG.GRADE_MIN || said.some((i) => order.includes(i))) return false;
     const closest = Math.min(...order.map((i) => distances[i]));
     return CONFIG.MAX_TOP1_DISTANCE !== null && closest > CONFIG.MAX_TOP1_DISTANCE;
   }

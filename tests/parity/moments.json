@@ -1,0 +1,82 @@
+{
+  "attacker_fouls": {
+    "fits": [
+      "Our keeper comes for a corner and gets pulled down by their centre half. What do we get?",
+      "Their number nine shoves our defender in the back to win a header in our box and scores. Goal?",
+      "Their striker climbs all over our centre back and heads it in. Does the goal stand?",
+      "An attacker blocks the keeper at a corner so he can't get to the ball. Foul?",
+      "The goalkeeper is bumped by a forward while catching a cross, drops it and they score. Goal?",
+      "Our winger swings in a corner and our centre half backs into their goalkeeper. What does the ref give?",
+      "A striker stands on the goalkeeper's foot as the corner comes in. Anything?",
+      "Striker bumps the keeper in the six-yard box as he goes up for a cross. Automatic foul?",
+      "Striker backs into the centre-half under a high ball so he can't jump. Foul?",
+      "At a corner their striker climbs all over our keeper. What does the ref give?",
+      "Our centre back is held by their striker as the free kick comes over. Who gets the free kick?",
+      "The keeper was clearly fouled before the ball crossed the line. Does the goal count?"
+    ],
+    "does_not": [
+      "Our striker gets pulled down by their centre half in their box. What do we get?",
+      "The keeper comes for a cross, punches the ball and then clatters into the striker. Penalty?",
+      "A defender puts his hands on an attacker's back in the box and he goes down. Is it a penalty?",
+      "The centre back has his arms wrapped around the striker while the free kick comes in. Penalty?",
+      "Our centre half goes up for our corner and their striker drags him down. Penalty?",
+      "Our goalkeeper goes up for a last-minute corner and gets tripped in their box. Penalty?",
+      "Our keeper is up at the other end for a free kick and gets pushed over. Penalty?",
+      "Their keeper comes flying out of his box and wipes out our winger. What should happen?",
+      "A defender and an attacker are both holding each other's shirts at a corner and the attacker falls. Penalty or play on?",
+      "The striker knocks the ball past the last defender, who trips him. Red card?",
+      "The striker kicks the ball against the defender's hand in the box. Penalty?",
+      "The striker is pushed into the keeper by a defender. Penalty?",
+      "The striker gets pushed into the keeper. Penalty?",
+      "The striker trips over the keeper's leg in the box. Penalty?",
+      "Our striker is back defending a corner and pulls down their centre half. Penalty?",
+      "Our striker holds their centre back in our box at a corner. Penalty?",
+      "Their striker pushes our centre half in their box as our cross comes in. Penalty?",
+      "We have a corner and their forward holds our defender. Penalty?",
+      "The attacker jumps over the keeper and falls. Penalty?",
+      "The forward holds off the defender and is then brought down. Penalty?",
+      "An attacker in an offside position stands right in front of the goalkeeper and blocks his view as a team-mate shoots and scores. Offside?",
+      "An offside striker pushes the defender before the ball arrives. What is given?",
+      "The winger goes round the keeper, who pulls him back. Penalty?",
+      "The goalkeeper kicks the ball and it hits an attacker. Goal?",
+      "The keeper's goal kick is blocked by an attacker in the box. What happens?",
+      "The goalkeeper is booked and then sent off. Who goes in goal?",
+      "The defender pushes his own keeper into the striker. Penalty?",
+      "The keeper saves it and the striker is pulled down as he goes for the rebound. Penalty?",
+      "The striker pushes the defender and the defender pulls his shirt. Who gets the free kick?",
+      "The striker and the defender pull each other's shirts and the keeper is bumped. What now?",
+      "The striker shoves the defender, who retaliates in the box. Penalty?",
+      "The striker elbows the defender and then the keeper trips him. Penalty?",
+      "The keeper is pushed over by a fan who ran on and the ball goes in. Goal?",
+      "The keeper is kicked in the head by a defender as they both go for the ball. Does play stop?",
+      "A substitute runs on and pulls the keeper down. What happens?"
+    ]
+  },
+  "after_time": {
+    "fits": [
+      "We got a penalty in the 95th minute but the ref says it's the last thing that happens. Can we score from the rebound?",
+      "A penalty is taken after the first half's time is up. The keeper parries it and the taker knocks in the rebound. Does it count?",
+      "Time is up and they let the pen be taken. It comes back off the post and the taker scores the rebound. Goal?",
+      "It's the last kick of the game, a penalty. The keeper saves it and a team-mate taps it in. Does it count?",
+      "The half was extended for a penalty. The keeper saves it and the kicker scores from the rebound. Goal?"
+    ],
+    "does_not": [
+      "The keeper saves our penalty in the 30th minute and our taker scores the rebound. Goal?",
+      "Penalty in the last minute, the keeper saves it and we score the rebound. Goal?",
+      "We get a penalty in injury time and it comes back off the post. Can the taker score it?",
+      "Last penalty of the shoot-out, time is up, the keeper saves it and it rolls in. Goal?",
+      "Is a penalty taken again when the goalkeeper moves early?",
+      "The ref blows for full time while the shot is in the air, and it goes in. Does it count?"
+    ]
+  },
+  "indirect": {
+    "fits": [
+      "An indirect free kick clips the goalkeeper's fingertips on its way into the net. Does the goal count?",
+      "Our indirect free kick takes a deflection off their defender and goes in. Goal?"
+    ],
+    "does_not": [
+      "When is an indirect free kick given?",
+      "A direct free kick goes straight in. Goal?"
+    ]
+  }
+}

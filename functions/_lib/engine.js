@@ -3,7 +3,7 @@
 import chunks from "../_data/chunks.json";
 import info from "../_data/index.json";
 import vectorBytes from "../_data/vectors.bin";
-import { CONFIG, Corpus, breadcrumb } from "./search.js";
+import { CONFIG, Corpus, breadcrumb, saidRules } from "./search.js";
 import { MODELS, QUERY_PREFIX, REFUSAL, answerMessages, isRefusal, normalizeCitations, pages } from "./rag.js";
 import { answer, decide, grade } from "./llm.js";
 import { CALL_MODEL, callMessages, checkCall, fromLines, retryMessages } from "./calls.js";
@@ -15,7 +15,7 @@ export const corpus = new Corpus(chunks, new Float32Array(vectorBytes), info.dim
 corpus.search("When is a player in an offside position?", corpus.vectors.subarray(0, info.dim));
 
 export const INDEX_VERSION = info.chunks_sha256.slice(0, 12);
-export const PROMPT_VERSION = "6";   // change when a prompt or a model changes: old cached answers then expire
+export const PROMPT_VERSION = "7";   // change when a prompt or a model changes: old cached answers then expire
 
 export class AskError extends Error {
   constructor(code, message) { super(message); this.code = code; }
@@ -110,8 +110,9 @@ export async function run(env, question, emit) {
     version: `${INDEX_VERSION}.${PROMPT_VERSION}`,
   };
 
-  // The gate: nothing retrieved is close enough to answer from; no answer-model call.
-  if (corpus.gateRefuses(order, found.distances, topGrade)) {
+  // The gate: nothing retrieved is close enough to answer from; no answer-model call. Only when the grader has answered:
+  // without it the distance alone turns away everyday wordings, and the answer model refuses what its sources do not cover.
+  if ((graded.scores || !order.length) && corpus.gateRefuses(order, found.distances, topGrade, saidRules(question, corpus.chunks))) {
     record.refused = true;
     record.answer = REFUSAL;
     record.gate = true;
@@ -144,12 +145,12 @@ export async function run(env, question, emit) {
       const messages = callMessages(question, record.answer, passagesRead);
       let decided = await timed("Call", CALL_MODEL, () => decide(env, messages, CALL_MODEL));
       record.tokens += decided.tokens;
-      record.call = decided.reply === null ? { dropped: `call failed: ${decided.error}` } : checkCall(decided.reply, passagesRead, question);
+      record.call = decided.reply === null ? { dropped: `call failed: ${decided.error}` } : checkCall(decided.reply, passagesRead, question, record.answer);
       if (record.call.dropped && decided.reply) {   // refused by the checks: one more try, by line number
         const why = record.call.dropped, reply = decided.reply.slice(0, 1000);
         const again = await timed("Call", CALL_MODEL, () => decide(env, retryMessages(question, record.answer, passagesRead, why), CALL_MODEL));
         record.tokens += again.tokens;
-        const call = again.reply === null ? { dropped: `call failed: ${again.error}` } : checkCall(fromLines(again.reply, passagesRead), passagesRead, question);
+        const call = again.reply === null ? { dropped: `call failed: ${again.error}` } : checkCall(fromLines(again.reply, passagesRead), passagesRead, question, record.answer);
         record.callRetry = { why, reply: again.reply && again.reply.slice(0, 1000), error: again.error, got: call.dropped || call.family };   // for the logs
         if (call.family && call.family !== "none") { record.call = call; decided = again; }
         else record.call = { dropped: call.dropped?.startsWith("call failed") ? call.dropped : why, reply };
