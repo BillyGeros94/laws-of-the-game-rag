@@ -170,7 +170,7 @@ export async function sharePicture({ question, call, scene, name }) {
   y += 44;
   c.fillStyle = v("--line2"); c.fillRect(PAD, y, IN, 1);
   y += 1 + 34;
-  put(location.host.toUpperCase().includes("PAGES.DEV") ? location.host.toUpperCase() : "ASK-THE-LAWS.PAGES.DEV", PAD, y + 16, mono(20), v("--ink"));
+  put(location.host.endsWith("vasilisgerontatis.com") ? location.host.toUpperCase() : "LAWS.VASILISGERONTATIS.COM", PAD, y + 16, mono(20), v("--ink"));
   put("NOT AN OFFICIAL IFAB SERVICE", W - PAD, y + 16, mono(15), v("--muted"), "right");
   return png(canvas);
 }

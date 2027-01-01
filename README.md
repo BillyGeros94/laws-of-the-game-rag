@@ -2,7 +2,7 @@
 
 Describe something that happened on a football pitch and get the referee's answer from the Laws of the Game 2026/27, with the words it relies on quoted and the decision drawn on a pitch. When the Laws don't settle it, it says so.
 
-**[Ask a question → ask-the-laws.pages.dev](https://ask-the-laws.pages.dev)**
+**[Ask a question → laws.vasilisgerontatis.com](https://laws.vasilisgerontatis.com)**
 
 ![An answer with its call, the quoted Law, the drawing and the passages behind it](docs/answer.png)
 

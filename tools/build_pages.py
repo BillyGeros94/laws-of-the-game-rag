@@ -16,7 +16,7 @@ from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
-SITE = "https://ask-the-laws.pages.dev"   # the Pages project's address (og:url and og:image need it whole)
+SITE = "https://laws.vasilisgerontatis.com"   # the Pages project's address (og:url and og:image need it whole)
 REPO = "https://github.com/BillyGeros94/laws-of-the-game-rag"
 IFAB = "https://www.theifab.com/laws-of-the-game-documents/"
 
